@@ -5,7 +5,11 @@ import { Search } from 'lucide-react';
 import { useDeferredValue, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { researchApi } from '@/features/research/api';
-import { LoadingRows, ProjectList } from '@/features/research/project-list';
+import {
+  LoadingRows,
+  ProjectList,
+  QueryError,
+} from '@/features/research/project-list';
 
 export default function History() {
   const [search, setSearch] = useState('');
@@ -67,9 +71,7 @@ export default function History() {
         {runs.isPending ? (
           <LoadingRows />
         ) : runs.error ? (
-          <p role="alert" className="p-5 text-sm text-danger">
-            {runs.error.message}
-          </p>
+          <QueryError error={runs.error} retry={runs.refetch} />
         ) : (
           <ProjectList
             projects={runs.data ?? []}

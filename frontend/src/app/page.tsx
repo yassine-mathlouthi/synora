@@ -1,184 +1,139 @@
 'use client';
-
 import { useQuery } from '@tanstack/react-query';
-import { Activity, ArrowRight, CircleCheck, Layers, Plus } from 'lucide-react';
+import {
+  Activity,
+  ArrowRight,
+  CheckCheck,
+  Layers,
+  Coins,
+  History,
+} from 'lucide-react';
 import Link from 'next/link';
-import { buttonVariants } from '@/components/ui/button';
+import {
+  motion,
+  useMotionValue,
+  useTransform,
+  animate,
+  useReducedMotion,
+} from 'motion/react';
+import { useEffect } from 'react';
+import { Reveal } from '@/components/transition';
 import { isActive, researchApi } from '@/features/research/api';
-import { LoadingRows, ProjectList } from '@/features/research/project-list';
-import { UsageCard } from '@/features/research/usage-card';
+import { Composer } from '@/features/research/composer';
+import {
+  LoadingRows,
+  ProjectList,
+  QueryError,
+} from '@/features/research/project-list';
 
-function WorkflowMotif() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 370 170"
-      className="absolute right-5 bottom-1 -z-10 hidden w-64 lg:block xl:w-85"
-    >
-      <g fill="none" stroke="var(--nav-line)" strokeWidth="2">
-        <path d="M66 86h20q18 0 18-18V56q0-18 18-18h21m-77 48h77m-77 0h20q18 0 18 18v12q0 18 18 18h21m62-96h24q20 0 20 20v8q0 20 20 20h18m-82 0h82m-82 48h24q20 0 20-20v-8q0-20 20-20h18" />
-        <rect
-          x="13"
-          y="64"
-          width="53"
-          height="44"
-          rx="10"
-          fill="var(--nav-active)"
-        />
-        <rect
-          x="143"
-          y="20"
-          width="62"
-          height="36"
-          rx="8"
-          fill="var(--nav-active)"
-        />
-        <rect
-          x="143"
-          y="68"
-          width="62"
-          height="36"
-          rx="8"
-          fill="var(--nav-active)"
-        />
-        <rect
-          x="143"
-          y="116"
-          width="62"
-          height="36"
-          rx="8"
-          fill="var(--nav-active)"
-        />
-        <rect
-          x="287"
-          y="64"
-          width="64"
-          height="44"
-          rx="10"
-          fill="var(--nav-active)"
-        />
-      </g>
-      <g
-        fill="none"
-        stroke="var(--action)"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="2"
-      >
-        <path d="M33 86h13m-6-6 6 6-6 6m118-6h8l4-8 6 16 4-8h9m123 0 5 5 10-10" />
-        <circle cx="143" cy="86" r="3" fill="var(--action)" />
-        <circle cx="287" cy="86" r="3" fill="var(--action)" />
-      </g>
-      <path
-        d="M162 38h24m-24 96h24"
-        stroke="var(--nav-muted)"
-        strokeLinecap="round"
-        opacity=".65"
-      />
-    </svg>
+function Counter({ value }: { value: number }) {
+  const number = useMotionValue(value);
+  const reduced = useReducedMotion();
+  const formatted = useTransform(number, (n) =>
+    Math.round(n).toLocaleString('en'),
   );
+  useEffect(() => {
+    const controls = animate(number, value, { duration: reduced ? 0 : 0.45 });
+    return () => controls.stop();
+  }, [number, value, reduced]);
+  return <motion.span>{formatted}</motion.span>;
 }
-
 export default function Overview() {
   const runs = useQuery({
     queryKey: ['research'],
     queryFn: () => researchApi.list(),
-    refetchInterval: 10_000,
+    refetchInterval: 10000,
   });
-  const projects = runs.data ?? [];
-  const metrics = [
-    { label: 'Recent investigations', value: projects.length, icon: Layers },
+  const usage = useQuery({
+    queryKey: ['openai-usage'],
+    queryFn: researchApi.usage,
+    refetchInterval: 30000,
+  });
+  const data = runs.data;
+  const stats = [
     {
-      label: 'Active investigations',
-      value: projects.filter((run) => isActive(run.status)).length,
-      icon: Activity,
+      title: data?.length === 30 ? 'Recent investigations' : 'Investigations',
+      value: data?.length,
+      icon: Layers,
+      color: 'var(--accent)',
     },
     {
-      label: 'Completed reports',
-      value: projects.filter((run) => run.status === 'completed').length,
-      icon: CircleCheck,
+      title: 'Active sessions',
+      value: data?.filter((r) => isActive(r.status)).length,
+      icon: Activity,
+      color: 'var(--cyan)',
+    },
+    {
+      title: 'Completed reports',
+      value: data?.filter((r) => r.status === 'completed').length,
+      icon: CheckCheck,
+      color: 'var(--success)',
+    },
+    {
+      title: 'API tokens',
+      value: usage.data && usage.data.input_tokens + usage.data.output_tokens,
+      icon: Coins,
+      color: 'var(--warning)',
     },
   ];
   return (
-    <div className="space-y-6">
-      <div>
-        <p className="eyebrow mb-2">Intelligence studio</p>
-        <h1 className="page-title">Research overview</h1>
-        <p className="mt-2 text-sm text-muted">
-          Manage investigations, inspect evidence, and see how your agents work.
-        </p>
-      </div>
-      <section className="relative isolate overflow-hidden rounded-xl border border-nav-line bg-nav p-6 text-nav-ink sm:p-8">
-        <div
-          aria-hidden="true"
-          className="absolute inset-y-0 right-0 -z-10 w-1/2 opacity-60 [background-image:radial-gradient(var(--nav-line)_1px,transparent_1px)] [background-size:15px_15px] [mask-image:linear-gradient(to_right,transparent,black)]"
-        />
-        <WorkflowMotif />
-        <p className="mb-3 text-[10px] font-bold tracking-[.16em] text-action uppercase">
-          Evidence-led business research
-        </p>
-        <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
-          What do you want to investigate?
-        </h2>
-        <p className="mt-2 max-w-md text-sm leading-6 text-nav-muted">
-          Give the agent team a market, company, or business idea. Follow the
-          investigation live, then review the findings and the evidence behind
-          them.
-        </p>
-        <Link href="/new" className={buttonVariants({ className: 'mt-5' })}>
-          <Plus /> Start research
-        </Link>
-      </section>
+    <>
+      <Composer />
       <section
-        aria-label="Workspace activity and usage"
-        className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+        aria-label="Workspace metrics"
       >
-        {metrics.map(({ label, value, icon: Icon }) => (
-          <div
-            className="card flex items-start justify-between gap-2 p-4 sm:p-5"
-            key={label}
-          >
-            <div>
-              <p className="text-xs font-semibold text-muted">{label}</p>
-              <p className="mt-1.5 text-2xl font-bold tabular-nums">
-                {runs.data ? value : '—'}
-              </p>
+        {stats.map(({ title, value, icon: Icon, color }, i) => (
+          <Reveal key={title} delay={i * 0.05}>
+            <div className="metric card flex h-full flex-wrap items-center gap-3 p-4 xl:p-5">
+              <span
+                className="grid size-10 place-items-center rounded-xl"
+                style={{
+                  color,
+                  background: 'color-mix(in srgb,currentColor 11%,transparent)',
+                }}
+              >
+                <Icon size={19} />
+              </span>
+              <div>
+                <h2 className="text-xs font-medium text-muted">{title}</h2>
+                <p className="mt-1 text-2xl leading-7 font-semibold tracking-tight tabular-nums">
+                  {value == null ? '—' : <Counter value={value} />}
+                </p>
+              </div>
             </div>
-            <div className="grid size-9 place-items-center rounded-lg bg-tint text-accent">
-              <Icon size={16} />
-            </div>
-          </div>
+          </Reveal>
         ))}
-        <UsageCard />
       </section>
-      <section className="card overflow-hidden">
-        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
-          <div>
-            <h2 className="section-title">Recent projects</h2>
-            <p className="mt-0.5 text-xs text-muted">
-              Latest activity in your workspace
-            </p>
-          </div>
+      {data?.length === 30 && (
+        <p className="mt-2 text-xs text-muted">
+          Session counts cover the latest 30 investigations. Tokens cover the
+          full workspace.
+        </p>
+      )}
+      <section className="mt-8">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="section-title flex items-center gap-2">
+            <History size={18} className="text-accent" />
+            Research activity
+          </h2>
           <Link
             href="/history"
-            className={buttonVariants({ variant: 'ghost' })}
+            className="flex items-center gap-2 text-xs font-medium text-accent hover:underline"
           >
-            View history <ArrowRight />
+            View history <ArrowRight size={14} />
           </Link>
         </div>
-        {runs.isPending ? (
-          <LoadingRows />
-        ) : runs.error ? (
-          <p role="alert" className="p-5 text-sm text-danger">
-            {runs.error.message}
-          </p>
-        ) : (
-          <ProjectList
-            projects={projects.slice(0, 6)}
-            empty="Start a research project to see its activity here."
-          />
-        )}
+        <div className="card overflow-hidden">
+          {runs.isPending ? (
+            <LoadingRows />
+          ) : runs.error ? (
+            <QueryError error={runs.error} retry={runs.refetch} />
+          ) : (
+            <ProjectList projects={data?.slice(0, 5) ?? []} preview />
+          )}
+        </div>
       </section>
-    </div>
+    </>
   );
 }
