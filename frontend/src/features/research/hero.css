@@ -1,0 +1,128 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  padding: 116px 0 38px;
+  text-align: center;
+}
+.sky {
+  pointer-events: none;
+  position: absolute;
+  inset: -28px -16px auto;
+  height: 390px;
+  z-index: -1;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 20%, var(--tint), transparent 50%),
+    radial-gradient(ellipse at 0 45%, var(--tint), transparent 34%),
+    radial-gradient(
+      ellipse at 100% 48%,
+      color-mix(in srgb, var(--cyan) 10%, transparent),
+      transparent 28%
+    );
+  mask-image: linear-gradient(black 72%, transparent);
+}
+@media (min-width: 640px) {
+  .sky {
+    margin-inline: -12px;
+  }
+}
+@media (min-width: 1024px) {
+  .sky {
+    margin-inline: -24px;
+  }
+}
+@media (min-width: 1280px) {
+  .sky {
+    margin-inline: -32px;
+  }
+}
+@media (min-width: 1582px) {
+  .sky {
+    mask-image: linear-gradient(90deg, transparent, black 14% 86%, transparent);
+  }
+}
+.wave {
+  animation: drift 14s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  to {
+    transform: translateY(13px) scaleY(0.89);
+  }
+}
+.network {
+  position: absolute;
+  top: 36px;
+  left: 50%;
+  width: 560px;
+  transform: translateX(-50%);
+}
+.network span {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  background: var(--panel);
+  border: 1px solid color-mix(in srgb, currentColor 40%, var(--line));
+  border-radius: 50%;
+  translate: -50% -50%;
+  animation: float 8s ease-in-out infinite;
+  box-shadow: 0 0 20px color-mix(in srgb, currentColor 16%, transparent);
+}
+.network span:has(i) {
+  width: 62px;
+  height: 62px;
+  box-shadow:
+    0 0 0 8px var(--tint),
+    0 0 46px var(--action);
+  color: var(--accent);
+}
+.network i {
+  width: 44px;
+  height: 44px;
+}
+@keyframes float {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@media (max-width: 620px) {
+  .network {
+    transform: translateX(-50%) scale(0.75);
+  }
+}
+.composer {
+  position: relative;
+  border-radius: 20px;
+  padding: 1px;
+  background: linear-gradient(
+    115deg,
+    var(--planner),
+    var(--line) 32%,
+    var(--accent) 66%,
+    var(--cyan)
+  );
+  background-size: 160% 100%;
+  animation: gleam 9s ease-in-out infinite alternate;
+  box-shadow: 0 10px 42px var(--tint);
+  transition: box-shadow var(--standard);
+}
+.composer:focus-within {
+  box-shadow:
+    0 0 0 4px var(--tint),
+    0 8px 54px var(--tint);
+}
+@keyframes gleam {
+  to {
+    background-position: 100% 0;
+  }
+}
+.metric {
+  transition:
+    transform var(--fast),
+    border-color var(--fast);
+}
+.metric:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
