@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Copy, Pencil, Square, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn, formatDate } from '@/lib/utils';
 import { isActive, researchApi } from './api';
@@ -45,6 +45,7 @@ function LoadedWorkspace({ run }: { run: RunDetail }) {
   const query = useQueryClient();
   const router = useRouter();
   const [view, setView] = useState<'report' | 'workflow' | null>(null);
+  const confirmDelete = useRef<HTMLDialogElement>(null);
   const [renaming, setRenaming] = useState(false);
   const currentView = view ?? (run.report ? 'report' : 'workflow');
   const actions = useMutation({
@@ -75,20 +76,22 @@ function LoadedWorkspace({ run }: { run: RunDetail }) {
     if (title) actions.mutate({ kind: 'rename', title });
   }
   return (
-    <div className="space-y-5">
-      <Link
-        href="/history"
-        className="inline-flex items-center gap-2 text-sm font-medium text-muted hover:text-accent"
-      >
-        <ArrowLeft size={15} /> Research history
-      </Link>
+    <div className="space-y-3">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
           <div className="mb-2 flex flex-wrap items-center gap-2.5">
-            <p className="eyebrow">Research workspace</p>
+            <Link
+              href="/history"
+              className="inline-flex items-center gap-2 text-xs font-medium text-muted hover:text-accent"
+            >
+              <ArrowLeft size={15} /> Research history
+            </Link>
+
             <Status status={run.status} />
           </div>
-          <h1 className="page-title break-words">{run.title}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight break-words">
+            {run.title}
+          </h1>
           <p className="mt-2 text-sm text-muted">
             {run.request.market} · {formatDate(run.created_at)}
           </p>
@@ -122,14 +125,8 @@ function LoadedWorkspace({ run }: { run: RunDetail }) {
               <Button
                 variant="ghost"
                 disabled={actions.isPending}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      'Permanently delete this investigation and its execution history?',
-                    )
-                  )
-                    actions.mutate({ kind: 'delete' });
-                }}
+                onClick={() => confirmDelete.current?.showModal()}
+                data-tip="Delete run"
                 aria-label="Delete run"
               >
                 <Trash2 />
@@ -138,6 +135,31 @@ function LoadedWorkspace({ run }: { run: RunDetail }) {
           )}
         </div>
       </header>
+      <dialog
+        ref={confirmDelete}
+        aria-labelledby="delete-title"
+        className="card m-auto w-[min(92vw,400px)] p-5 text-ink backdrop:bg-black/60"
+      >
+        <h2 id="delete-title" className="section-title">
+          Delete this investigation?
+        </h2>
+        <p className="mt-2 text-sm text-muted">
+          This permanently removes “{run.title}” and its execution history.
+        </p>
+        <form method="dialog" className="mt-5 flex justify-end gap-2">
+          <Button variant="outline" type="submit">
+            Keep research
+          </Button>
+          <Button
+            type="submit"
+            variant="ghost"
+            className="bg-danger/10 text-danger hover:bg-danger/20 hover:text-danger"
+            onClick={() => actions.mutate({ kind: 'delete' })}
+          >
+            Delete permanently
+          </Button>
+        </form>
+      </dialog>
       {renaming && (
         <form
           onSubmit={rename}
@@ -167,13 +189,13 @@ function LoadedWorkspace({ run }: { run: RunDetail }) {
       {(run.error || actions.error) && (
         <div
           role="alert"
-          className="card border-danger/30 bg-danger/5 p-4 text-sm"
+          className="card flex flex-wrap gap-x-3 border-danger/30 bg-danger/5 px-4 py-2.5 text-sm"
         >
           <strong className="text-danger">
             {actions.error?.message ?? run.error}
           </strong>
           {run.error && (
-            <p className="mt-1 text-muted">
+            <p className="text-muted">
               {/ollama/i.test(run.error)
                 ? 'This run used Ollama. Check the current provider in settings, then rerun the saved brief.'
                 : 'Review the execution timeline before retrying this brief.'}{' '}
