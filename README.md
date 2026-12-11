@@ -13,6 +13,7 @@ ResearchAI is designed for **local, single-user evaluation**. It is not a substi
 | Evidence dashboard | Executive recommendation, suggested next steps, specialist findings, evidence coverage, unresolved gaps, and an excerpt drawer with links to the originals. |
 | Financial scenarios | For investigations that include the Financial agent, enter your own assumptions and see a 12-month cash projection, chart, table, and break-even. Calculations run in the browser without a model call. |
 | Research history | Search, filter, reopen, rename, cancel, rerun as a new project, or delete completed/failed/cancelled investigations. |
+| OpenAI usage | The Overview estimates API spend in USD from actual token usage logged by this installation. It is not your OpenAI credit balance. |
 | Settings | Light, dark, or system appearance. The OpenAI model and key are set on the server. |
 
 ## Quick start with Docker Compose
@@ -38,6 +39,8 @@ Open **http://localhost:3000**. The API is at **http://localhost:8000**, with [i
 ### OpenAI and spending controls
 
 OpenAI is the only inference service. The default, [`gpt-6-luna`](https://developers.openai.com/api/docs/models/gpt-6-luna), is a low-cost model for tasks such as extraction and synthesis. It runs with reasoning disabled, a 1,500-output-token cap per call, and no automatic retries by default. Focused depth limits specialist calls, and source retrieval uses the public Wikimedia API instead of paid OpenAI search tools. There is no fallback to a more expensive model. API billing is separate from a Codex or ChatGPT subscription.
+
+The Overview uses the documented GPT-6 Luna standard rates (per million tokens: $0.10 input, $0.01 cached input, $0.125 cache writes, $0.50 output). The estimate includes only responses with usage reported to this installation after metering was added, and persists when you delete a research project. Unknown model pricing is excluded and flagged. Calls with lost responses, usage from other apps, and any account discounts or surcharges may differ from the estimate. Check the [OpenAI usage dashboard](https://platform.openai.com/usage) for account-level totals.
 
 ### Run natively for development
 
@@ -163,6 +166,7 @@ The root example is for Compose. A separate backend example is used for direct P
 | --- | --- | --- |
 | `GET` | `/health` | Check connectivity to PostgreSQL. |
 | `GET` | `/research` | List projects; optional `q`, `status`, and `offset`. |
+| `GET` | `/research/usage` | Recorded OpenAI token counts and estimated USD spend. |
 | `POST` | `/research` | Validate a brief and queue a run. |
 | `GET`, `PATCH`, `DELETE` | `/research/{id}` | Read, rename, or delete an inactive project. |
 | `POST` | `/research/{id}/cancel` | Cancel a queued or running project. |
@@ -186,6 +190,6 @@ During development, PostgreSQL migrations, real Wikimedia retrieval, the workflo
 
 ## Limits and next steps
 
-This release does not have primary-source connectors, structured competitor pricing/feature matrices, audited market time series, regulatory datasets, or integrated API cost estimates. Financial projections are hypothetical and not persisted. History counts on the Overview cover the most recent 30 projects, not lifetime usage. The next priorities are **primary-source research connectors**, **richer typed competitor and risk data**, and **durable execution checkpoints**. Authentication and abuse controls are prerequisites before hosting a shared instance. MCP, semantic retrieval, and distributed workers are intentionally deferred.
+This release does not have primary-source connectors, structured competitor pricing/feature matrices, audited market time series, or regulatory datasets. Financial projections are hypothetical and not persisted. History counts on the Overview cover the most recent 30 projects, not lifetime usage. The next priorities are **primary-source research connectors**, **richer typed competitor and risk data**, and **durable execution checkpoints**. Authentication and abuse controls are prerequisites before hosting a shared instance. MCP, semantic retrieval, and distributed workers are intentionally deferred.
 
 Released under the [MIT license](LICENSE).

@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { buttonVariants } from '@/components/ui/button';
 import { isActive, researchApi } from '@/features/research/api';
 import { LoadingRows, ProjectList } from '@/features/research/project-list';
+import { UsageCard } from '@/features/research/usage-card';
 
 export default function Overview() {
   const runs = useQuery({
@@ -78,8 +79,8 @@ export default function Overview() {
         </Link>
       </section>
       <section
-        aria-label="Activity in the latest 30 projects"
-        className="grid gap-3 sm:grid-cols-3"
+        aria-label="Workspace activity and usage"
+        className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
       >
         {metrics.map(({ label, value, icon: Icon }) => (
           <div
@@ -97,6 +98,7 @@ export default function Overview() {
             </div>
           </div>
         ))}
+        <UsageCard />
       </section>
       <section className="card overflow-hidden">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">

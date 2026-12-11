@@ -10,6 +10,7 @@ from app.models.research import ResearchRun
 from app.repositories.research import EVENT_BATCH, ResearchRepository
 from app.schemas.research import (
     AgentEvent,
+    OpenAIUsageSummary,
     RenameRequest,
     ResearchRequest,
     RunDetail,
@@ -45,6 +46,10 @@ def research_router(repository: ResearchRepository, execution: ExecutionManager)
             return RunDetail.model_validate(await execution.start(body))
         except ExecutionUnavailable as error:
             raise HTTPException(503, str(error)) from None
+
+    @router.get("/usage")
+    async def usage_summary() -> OpenAIUsageSummary:
+        return await repository.openai_usage_summary()
 
     @router.get("/{run_id}")
     async def get_run(run_id: UUID) -> RunDetail:

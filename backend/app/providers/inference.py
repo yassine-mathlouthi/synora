@@ -1,3 +1,4 @@
+from collections.abc import Awaitable, Callable
 from typing import Protocol, TypeVar
 
 from openai import APIConnectionError, APIStatusError, AsyncOpenAI, omit
@@ -7,6 +8,19 @@ from app.core.config import LOW_COST_OPENAI_MODEL
 from app.schemas.research import Usage
 
 Output = TypeVar("Output", bound=BaseModel)
+RecordUsage = Callable[[str, Usage, int | None], Awaitable[None]]
+
+
+def estimate_cost_nanodollars(
+    model: str, usage: Usage, cached_tokens: int, cache_write_tokens: int
+) -> int | None:
+    if model != LOW_COST_OPENAI_MODEL:
+        return None
+    # GPT-6 Luna standard USD rates per million tokens: .10/.01/.125/.50.
+    hits = min(usage.input_tokens, max(0, cached_tokens))
+    writes = min(usage.input_tokens - hits, max(0, cache_write_tokens))
+    uncached = usage.input_tokens - hits - writes
+    return uncached * 100 + hits * 10 + writes * 125 + usage.output_tokens * 500
 
 
 class InferenceError(Exception):
@@ -22,8 +36,11 @@ class Inference(Protocol):
 
 
 class OpenAIInference:
-    def __init__(self, client: AsyncOpenAI, model: str, limit: int) -> None:
+    def __init__(
+        self, client: AsyncOpenAI, model: str, limit: int, record_usage: RecordUsage
+    ) -> None:
         self.client, self.model, self.limit = client, model, limit
+        self.record_usage = record_usage
 
     async def generate(
         self, instructions: str, data: str, schema: type[Output]
@@ -38,12 +55,20 @@ class OpenAIInference:
                 reasoning={"effort": "none"} if self.model == LOW_COST_OPENAI_MODEL else omit,
                 store=False,
             )
-            usage = result.usage
-            return schema.model_validate_json(result.output_text), (
-                Usage(input_tokens=usage.input_tokens, output_tokens=usage.output_tokens)
-                if usage
-                else None
-            )
+            usage = None
+            if result.usage:
+                usage = Usage(
+                    input_tokens=result.usage.input_tokens, output_tokens=result.usage.output_tokens
+                )
+                details = result.usage.input_tokens_details
+                cost = estimate_cost_nanodollars(
+                    self.model,
+                    usage,
+                    details.cached_tokens,
+                    getattr(details, "cache_write_tokens", 0),
+                )
+                await self.record_usage(self.model, usage, cost)
+            return schema.model_validate_json(result.output_text), usage
         except ValidationError:
             raise InferenceError(
                 "Model returned an invalid structured response", retryable=True

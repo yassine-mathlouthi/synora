@@ -114,6 +114,14 @@ class Usage(BaseModel):
     output_tokens: int = Field(ge=0)
 
 
+class OpenAIUsageSummary(BaseModel):
+    requests: int
+    input_tokens: int
+    output_tokens: int
+    priced_requests: int
+    estimated_cost_usd: float | None
+
+
 class AgentEvent(BaseModel):
     agent: Agent
     status: AgentStatus

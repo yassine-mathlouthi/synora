@@ -31,7 +31,12 @@ def create_app() -> FastAPI:
         api_key=key, base_url="https://api.openai.com/v1", max_retries=0, timeout=90
     )
     search = WikimediaSearch(client, settings.research_user_agent)
-    inference = OpenAIInference(openai, settings.openai_model, settings.research_output_tokens)
+    inference = OpenAIInference(
+        openai,
+        settings.openai_model,
+        settings.research_output_tokens,
+        repository.record_openai_usage,
+    )
     execution = ExecutionManager(repository, settings, search, inference)
 
     @asynccontextmanager

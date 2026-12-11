@@ -1,4 +1,5 @@
 import type {
+  OpenAIUsageSummary,
   ResearchRequest,
   RunDetail,
   RunStatus,
@@ -39,6 +40,7 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 export const isActive = (status: RunStatus) =>
   status === 'queued' || status === 'running';
 export const researchApi = {
+  usage: () => api<OpenAIUsageSummary>('/usage'),
   list: (search = '', status = '', offset = 0) =>
     api<RunSummary[]>(
       `?${new URLSearchParams({ q: search, ...(status && { status }), offset: String(offset) })}`,

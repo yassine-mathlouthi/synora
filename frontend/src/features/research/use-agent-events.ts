@@ -31,6 +31,7 @@ export function useAgentEvents(id: string) {
       setConnection('finished');
       void client.invalidateQueries({ queryKey: ['run', id] });
       void client.invalidateQueries({ queryKey: ['research'] });
+      void client.invalidateQueries({ queryKey: ['openai-usage'] });
     });
     return () => stream.close();
   }, [client, id]);

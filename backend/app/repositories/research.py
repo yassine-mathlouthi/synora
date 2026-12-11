@@ -1,10 +1,17 @@
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.models.research import ResearchEvent, ResearchRun
-from app.schemas.research import AgentEvent, Report, ResearchRequest, RunStatus
+from app.models.research import OpenAIUsageRecord, ResearchEvent, ResearchRun
+from app.schemas.research import (
+    AgentEvent,
+    OpenAIUsageSummary,
+    Report,
+    ResearchRequest,
+    RunStatus,
+    Usage,
+)
 
 ACTIVE = ("queued", "running")
 EVENT_BATCH = 100
@@ -87,6 +94,38 @@ class ResearchRepository:
                 .limit(EVENT_BATCH)
             )
             return status not in ACTIVE, list(events)
+
+    async def record_openai_usage(
+        self, model: str, usage: Usage, estimated_nanodollars: int | None
+    ) -> None:
+        async with self.sessions.begin() as session:
+            session.add(
+                OpenAIUsageRecord(
+                    model=model,
+                    input_tokens=usage.input_tokens,
+                    output_tokens=usage.output_tokens,
+                    estimated_nanodollars=estimated_nanodollars,
+                )
+            )
+
+    async def openai_usage_summary(self) -> OpenAIUsageSummary:
+        record = OpenAIUsageRecord
+        query = select(
+            func.count(record.id),
+            func.coalesce(func.sum(record.input_tokens), 0),
+            func.coalesce(func.sum(record.output_tokens), 0),
+            func.count(record.estimated_nanodollars),
+            func.sum(record.estimated_nanodollars),
+        )
+        async with self.sessions() as session:
+            requests, inputs, outputs, priced, cost = (await session.execute(query)).one()
+        return OpenAIUsageSummary(
+            requests=requests,
+            input_tokens=inputs,
+            output_tokens=outputs,
+            priced_requests=priced,
+            estimated_cost_usd=float(cost / 1_000_000_000) if cost is not None else None,
+        )
 
     async def recover_interrupted(self) -> None:
         async with self.sessions.begin() as session:

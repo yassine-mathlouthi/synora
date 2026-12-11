@@ -67,6 +67,14 @@ export interface Report {
   sources: Source[];
   gaps: string[];
 }
+export interface OpenAIUsageSummary {
+  requests: number;
+  input_tokens: number;
+  output_tokens: number;
+  priced_requests: number;
+  estimated_cost_usd: number | null;
+}
+
 export interface Usage {
   input_tokens: number;
   output_tokens: number;
