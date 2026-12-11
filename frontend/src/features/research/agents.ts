@@ -23,7 +23,7 @@ export const agents = {
   },
   financial: {
     label: 'Financial',
-    role: 'Costs and revenue drivers',
+    role: 'Costs and revenue',
     icon: Wallet,
   },
   risk: { label: 'Risk', role: 'Exposure and mitigations', icon: ShieldAlert },

@@ -3,15 +3,14 @@
 import {
   Background,
   Controls,
-  Handle,
+  useReactFlow,
+  useUpdateNodeInternals,
+  useStore,
   MiniMap,
-  Position,
   ReactFlow,
   type Edge,
-  type Node,
-  type NodeProps,
 } from '@xyflow/react';
-import { Maximize2, Minimize2, Network, X } from 'lucide-react';
+import { Maximize2, Minimize2, Network } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { useTheme } from 'next-themes';
 import { useEffect, useMemo, useState } from 'react';
@@ -21,13 +20,12 @@ import { agents, allAgents, specialists } from './agents';
 import type { Agent, AgentStatus, RunStatus } from './types';
 import type { AgentEntry } from './use-agent-events';
 import '@xyflow/react/dist/style.css';
-
-interface CardData extends Record<string, unknown> {
-  agent: Agent;
-  status: AgentStatus;
-  entries: AgentEntry[];
-}
-type AgentNode = Node<CardData, 'agent'>;
+import './workflow.css';
+import { AgentCard, type AgentNode } from './agent-card';
+import { AgentDetails } from './agent-details';
+import { EventFeed } from './event-feed';
+import type { RunDetail } from './types';
+import { AnimatePresence } from 'motion/react';
 
 const fullLayout = {
   planner: 0,
@@ -38,61 +36,6 @@ const fullLayout = {
   verification: 2,
   strategy: 3,
 };
-const statusColor = {
-  running: 'border-accent text-accent',
-  completed: 'border-line text-accent',
-  failed: 'border-danger text-danger',
-  pending: 'border-line text-muted',
-  waiting: 'border-line text-muted',
-  skipped: 'border-line text-muted',
-  cancelled: 'border-line text-muted',
-};
-
-function AgentCard({ data, selected }: NodeProps<AgentNode>) {
-  const { label, role, icon: Icon } = agents[data.agent];
-  const activity = data.entries.at(-1)?.event;
-  return (
-    <div
-      className={cn(
-        'w-[200px] rounded-xl border bg-panel p-3 shadow-sm',
-        statusColor[data.status],
-        selected && 'ring-2 ring-accent',
-        data.status === 'skipped' && 'opacity-65',
-      )}
-    >
-      <Handle type="target" position={Position.Left} isConnectable={false} />
-      <div className="flex items-center gap-2.5">
-        <span
-          className={cn(
-            'grid size-8 shrink-0 place-items-center rounded-lg',
-            data.status === 'running' ? 'bg-tint' : 'bg-soft',
-          )}
-        >
-          <Icon size={17} />
-        </span>
-        <div>
-          <p className="text-sm font-bold text-ink">{label}</p>
-          <p className="text-[11px] text-muted">{role}</p>
-        </div>
-      </div>
-      <p className="mt-2 flex justify-between gap-2 border-t border-line pt-2 text-[10px] font-bold tracking-wide uppercase">
-        <span className={cn(data.status === 'running' && 'animate-pulse')}>
-          {data.status}
-        </span>
-        {activity?.duration_ms != null && (
-          <span>{(activity.duration_ms / 1000).toFixed(1)}s</span>
-        )}
-      </p>
-      {activity && (
-        <p className="mt-1 truncate text-[11px] text-muted">
-          {activity.activity}
-        </p>
-      )}
-      <Handle type="source" position={Position.Right} isConnectable={false} />
-    </div>
-  );
-}
-
 const nodeTypes = { agent: AgentCard };
 
 function statusFor(entries: AgentEntry[], runStatus: RunStatus): AgentStatus {
@@ -105,124 +48,14 @@ function statusFor(entries: AgentEntry[], runStatus: RunStatus): AgentStatus {
   return status;
 }
 
-function AgentDetails({
-  data,
-  onClose,
-}: {
-  data: CardData;
-  onClose: () => void;
-}) {
-  const objective = data.entries.findLast(({ event }) => event.objective)?.event
-    .objective;
-  const tools = [
-    ...new Set(
-      data.entries.flatMap(({ event }) => (event.tool ? [event.tool] : [])),
-    ),
-  ];
-  const sources = [
-    ...new Map(
-      data.entries
-        .flatMap(({ event }) => event.sources)
-        .map((source) => [source.id, source]),
-    ).values(),
-  ];
-  const usage = data.entries.flatMap(({ event }) =>
-    event.usage ? [event.usage] : [],
-  );
-  const durations = data.entries.flatMap(({ event }) =>
-    event.duration_ms == null ? [] : [event.duration_ms],
-  );
-  return (
-    <aside
-      className="border-t border-line bg-panel p-4 lg:max-h-[530px] lg:overflow-auto lg:border-t-0 lg:border-l"
-      aria-label="Agent details"
-    >
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="section-title">{agents[data.agent].label}</h3>
-        <Button
-          variant="ghost"
-          className="px-2"
-          onClick={onClose}
-          aria-label="Close agent details"
-        >
-          <X />
-        </Button>
-      </div>
-      <p className="eyebrow mb-3">{data.status}</p>
-      <p className="text-sm leading-6 text-muted">
-        {objective ?? agents[data.agent].role}
-      </p>
-      {data.entries.length === 0 && (
-        <p className="mt-3 text-sm text-muted">
-          No activity recorded for this agent yet.
-        </p>
-      )}
-      {tools.length > 0 && (
-        <p className="mt-3 text-xs text-muted">Tools: {tools.join(', ')}</p>
-      )}
-      {durations.length > 0 && (
-        <p className="mt-2 text-xs text-muted">
-          Recorded duration:{' '}
-          {(durations.reduce((a, b) => a + b, 0) / 1000).toFixed(1)}s
-        </p>
-      )}
-      {usage.length > 0 && (
-        <p className="mt-2 text-xs text-muted">
-          Reported tokens:{' '}
-          {usage.reduce((a, b) => a + b.input_tokens, 0).toLocaleString()} input
-          / {usage.reduce((a, b) => a + b.output_tokens, 0).toLocaleString()}{' '}
-          output
-        </p>
-      )}
-      {sources.length > 0 && (
-        <details className="mt-4 border-t border-line pt-3">
-          <summary className="cursor-pointer text-sm font-semibold">
-            Collected sources ({sources.length})
-          </summary>
-          <ul className="mt-2 space-y-2">
-            {sources.map((source) => (
-              <li key={source.id}>
-                <a
-                  href={source.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-sm text-accent underline"
-                >
-                  {source.title}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-      {data.entries.length > 0 && (
-        <details open className="mt-4 border-t border-line pt-3">
-          <summary className="cursor-pointer text-sm font-semibold">
-            Activity and retries
-          </summary>
-          <ol className="mt-2 space-y-2">
-            {data.entries.map(({ id, event }) => (
-              <li
-                key={id}
-                className="border-l-2 border-line pl-2 text-xs leading-5 text-muted"
-              >
-                {event.attempt && <strong>Attempt {event.attempt}: </strong>}
-                {event.activity}
-              </li>
-            ))}
-          </ol>
-        </details>
-      )}
-    </aside>
-  );
-}
-
 export function Workflow({
   entries,
+  run,
   runStatus,
   connection,
 }: {
   entries: AgentEntry[];
+  run: RunDetail;
   runStatus: RunStatus;
   connection: string;
 }) {
@@ -230,6 +63,10 @@ export function Workflow({
   const [expanded, setExpanded] = useState(false);
   const reducedMotion = useReducedMotion();
   const { resolvedTheme } = useTheme();
+  const [vertical, setVertical] = useState(false);
+  const live =
+    connection === 'live' &&
+    (runStatus === 'running' || runStatus === 'queued');
   const { nodes, edges } = useMemo(() => {
     const nodes: AgentNode[] = allAgents.map((key) => {
       const own = entries.filter(({ event }) => event.agent === key);
@@ -237,46 +74,86 @@ export function Workflow({
       return {
         id: key,
         type: 'agent',
-        position: { x: fullLayout[key] * 245, y: row === -1 ? 198 : row * 128 },
-        data: { agent: key, status: statusFor(own, runStatus), entries: own },
+        position: vertical
+          ? {
+              x: row === -1 ? 136 : (row % 2) * 272,
+              y:
+                row === -1
+                  ? [0, 0, 555, 740][fullLayout[key]]
+                  : 185 + Math.floor(row / 2) * 185,
+            }
+          : { x: fullLayout[key] * 314, y: row === -1 ? 234 : row * 156 },
+        data: {
+          vertical,
+          live,
+          agent: key,
+          status: statusFor(own, runStatus),
+          entries: own,
+        },
         selected: key === agent,
         ariaLabel: `${agents[key].label}, ${statusFor(own, runStatus)}`,
       };
     });
     const edges: Edge[] = nodes.flatMap((node) => {
-      if (node.data.status === 'skipped') return [];
-      const dependencies = new Set(
-        node.data.entries.flatMap(({ event }) => event.dependencies),
-      );
-      return [...dependencies].map((source) => ({
+      const skipped = node.data.status === 'skipped';
+      const dependencies = skipped
+        ? undefined
+        : node.data.entries.findLast(({ event }) => event.dependencies.length)
+            ?.event.dependencies;
+      const planned: Agent[] =
+        node.id === 'planner'
+          ? []
+          : node.id === 'verification'
+            ? specialists
+            : node.id === 'strategy'
+              ? ['verification']
+              : ['planner'];
+      const followUp =
+        node.data.status === 'running' &&
+        node.data.entries.some(
+          ({ event }) => event.activity === 'Refining evidence',
+        );
+      const active = live && node.data.status === 'running' && !!dependencies;
+      const tone = `var(--${node.id})`;
+      const routes: Agent[] = followUp
+        ? ['verification']
+        : (dependencies ?? planned);
+      return routes.map((source) => ({
         id: `${source}-${node.id}`,
         source,
         target: node.id,
-        type: 'smoothstep',
-        animated: node.data.status === 'running' && !reducedMotion,
+        type: 'default',
+        animated: active && !reducedMotion,
         style: {
-          stroke:
-            node.data.status === 'running' ? 'var(--accent)' : 'var(--muted)',
+          color: tone,
+          stroke: dependencies ? tone : 'var(--muted)',
+          opacity: active ? 1 : dependencies ? 0.68 : 0.32,
+          strokeDasharray: dependencies ? undefined : '5 6',
         },
-        ariaLabel: `${agents[source].label} delegates to ${agents[node.data.agent].label}`,
+        ariaLabel: `${agents[source].label} to ${agents[node.data.agent].label}`,
       }));
     });
     return { nodes, edges };
-  }, [agent, entries, reducedMotion, runStatus]);
+  }, [agent, entries, reducedMotion, runStatus, vertical, live]);
   const selected = nodes.find((node) => node.id === agent)?.data;
   useEffect(() => {
-    if (!expanded) return;
+    if (!expanded && !agent) return;
     const close = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setExpanded(false);
+      if (event.key === 'Escape') {
+        if (agent) selectAgent(null);
+        else setExpanded(false);
+      }
     };
     window.addEventListener('keydown', close);
     return () => window.removeEventListener('keydown', close);
-  }, [expanded]);
+  }, [expanded, agent]);
   return (
     <section
       className={cn(
         'card overflow-hidden',
-        expanded && 'fixed inset-2 z-50 flex flex-col sm:inset-5',
+        !expanded && 'relative',
+        expanded &&
+          'expanded-flow fixed inset-0 z-50 flex flex-col rounded-none',
       )}
       aria-label="Agent workflow"
     >
@@ -293,6 +170,7 @@ export function Workflow({
                   : connection === 'reconnecting'
                     ? 'Reconnecting to event stream…'
                     : 'Connecting to event stream…'}
+              {' · Dashed routes are unconfirmed'}
             </p>
           </div>
         </div>
@@ -307,47 +185,50 @@ export function Workflow({
           {expanded ? <Minimize2 /> : <Maximize2 />}
         </Button>
       </header>
-      <div
-        className={cn(
-          'min-h-0',
-          selected && 'lg:grid lg:grid-cols-[minmax(0,1fr)_260px]',
-          expanded && 'flex-1 overflow-auto',
-        )}
-      >
-        <div
-          className={cn(
-            'workflow-canvas h-[420px] bg-surface sm:h-[485px]',
-            expanded && 'sm:h-full',
-          )}
+      <div className="workflow-canvas">
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          colorMode={resolvedTheme === 'dark' ? 'dark' : 'light'}
+          fitView
+          minZoom={0.2}
+          fitViewOptions={{ padding: 0.08 }}
+          nodesDraggable={false}
+          nodesConnectable={false}
+          onNodeClick={(_, node) => selectAgent(node.data.agent)}
         >
-          <ReactFlow
-            nodes={nodes}
-            edges={edges}
-            nodeTypes={nodeTypes}
-            colorMode={resolvedTheme === 'dark' ? 'dark' : 'light'}
-            fitView
-            minZoom={0.2}
-            fitViewOptions={{ padding: 0.13 }}
-            nodesDraggable={false}
-            nodesConnectable={false}
-            onNodeClick={(_, node) => selectAgent(node.data.agent)}
-          >
-            <Background gap={16} size={1.2} color="var(--line)" />
-            <Controls showInteractive={false} />
+          <AutoFit onLayout={setVertical} vertical={vertical} />
+          <Background
+            gap={19}
+            size={1}
+            color="var(--muted)"
+            className="opacity-30"
+          />
+          <Controls showInteractive={false} />
+          {!vertical && (
             <MiniMap
               pannable
               zoomable
-              className="hidden sm:block"
-              nodeColor="var(--soft)"
+
+              style={{ width: 116, height: 75 }}
+              nodeColor={(n) => `var(--${n.id})`}
               nodeStrokeColor="var(--muted)"
               nodeStrokeWidth={2}
             />
-          </ReactFlow>
-        </div>
-        {selected && (
-          <AgentDetails data={selected} onClose={() => selectAgent(null)} />
-        )}
+          )}
+        </ReactFlow>
       </div>
+      <AnimatePresence>
+        {selected && (
+          <AgentDetails
+            key={agent}
+            data={selected}
+            run={run}
+            onClose={() => selectAgent(null)}
+          />
+        )}
+      </AnimatePresence>
       <div
         className="flex flex-wrap gap-1.5 border-t border-line px-3 py-2"
         aria-label="Inspect agents"
@@ -367,6 +248,32 @@ export function Workflow({
           </Button>
         ))}
       </div>
+      <EventFeed entries={entries} select={selectAgent} runStatus={runStatus} />
     </section>
   );
+}
+
+function AutoFit({
+  onLayout,
+  vertical,
+}: {
+  onLayout: (v: boolean) => void;
+  vertical: boolean;
+}) {
+  const width = useStore((s) => s.width);
+  const height = useStore((s) => s.height);
+  const { fitView } = useReactFlow();
+  const update = useUpdateNodeInternals();
+  useEffect(() => update(allAgents), [update, vertical]);
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    if (!width || !height) return;
+    onLayout(width < 700);
+    const timer = setTimeout(
+      () => void fitView({ padding: 0.08, duration: reduced ? 0 : 220 }),
+      100,
+    );
+    return () => clearTimeout(timer);
+  }, [width, height, onLayout, vertical, fitView, reduced]);
+  return null;
 }

@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { cn, formatDate } from '@/lib/utils';
 import { isActive, researchApi } from './api';
 import { ResearchDashboard } from './dashboard';
-import { LoadingRows, Status } from './project-list';
+import { LoadingRows, Status, QueryError } from './project-list';
 import { FinancialScenario } from './scenario';
 import type { RunDetail } from './types';
 import { useAgentEvents } from './use-agent-events';
@@ -34,9 +34,7 @@ export function Workspace({ id }: { id: string }) {
         <Link href="/history" className="text-accent underline">
           Back to history
         </Link>
-        <p role="alert" className="mt-3 text-danger">
-          {run.error.message}
-        </p>
+        <QueryError error={run.error} retry={run.refetch} />
       </div>
     );
   return <LoadedWorkspace key={id} run={run.data} />;
@@ -167,8 +165,29 @@ function LoadedWorkspace({ run }: { run: RunDetail }) {
         </form>
       )}
       {(run.error || actions.error) && (
-        <p role="alert" className="card p-4 text-sm text-danger">
-          {actions.error?.message ?? run.error}
+        <div
+          role="alert"
+          className="card border-danger/30 bg-danger/5 p-4 text-sm"
+        >
+          <strong className="text-danger">
+            {actions.error?.message ?? run.error}
+          </strong>
+          {run.error && (
+            <p className="mt-1 text-muted">
+              {/ollama/i.test(run.error)
+                ? 'This run used Ollama. Check the current provider in settings, then rerun the saved brief.'
+                : 'Review the execution timeline before retrying this brief.'}{' '}
+              <Link href="/settings" className="text-accent underline">
+                System status
+              </Link>
+            </p>
+          )}
+        </div>
+      )}
+      {run.report && entries.some(({ event }) => event.status === 'failed') && (
+        <p className="card border-warning/30 p-4 text-sm text-warning">
+          Partial results · An agent reported a failure. Review the timeline and
+          evidence gaps.
         </p>
       )}
       <div
@@ -189,6 +208,7 @@ function LoadedWorkspace({ run }: { run: RunDetail }) {
       </div>
       {currentView === 'workflow' ? (
         <Workflow
+          run={run}
           entries={entries}
           runStatus={run.status}
           connection={connection}
