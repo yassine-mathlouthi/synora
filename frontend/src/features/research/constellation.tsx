@@ -54,6 +54,15 @@ export const Constellation = memo(function Constellation() {
           />
           <ellipse
             cx="280"
+            cy="44"
+            rx="123"
+            ry="31"
+            transform="rotate(-7 280 44)"
+            stroke="var(--cyan)"
+            opacity=".22"
+          />
+          <ellipse
+            cx="280"
             cy="43"
             rx="155"
             ry="41"
@@ -61,6 +70,14 @@ export const Constellation = memo(function Constellation() {
             strokeDasharray="3 6"
           />
         </svg>
+        <b className="signal-path">
+          <i />
+          <i />
+        </b>
+        <b className="signal-path signal-return">
+          <i />
+          <i />
+        </b>
         {[0, 1, 2, 6, 3, 4, 5].map((n, i) => {
           const id = allAgents[n];
           const Icon = agents[id].icon;

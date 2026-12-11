@@ -79,7 +79,7 @@ export function Composer({ full = false }: { full?: boolean }) {
   return (
     <section className="hero">
       <Constellation />
-      <h1 className="text-[clamp(1.8rem,3.5vw,3.15rem)] font-semibold leading-tight tracking-[-.055em]">
+      <h1 className="text-[clamp(1.8rem,3.1vw,2.8rem)] font-semibold leading-tight tracking-[-.055em]">
         {full ? (
           'New research'
         ) : (
@@ -91,18 +91,18 @@ export function Composer({ full = false }: { full?: boolean }) {
           </>
         )}
       </h1>
-      <p className="mt-2 text-sm text-muted sm:text-base">
+      <p className="mt-1 text-sm text-muted sm:text-base">
         {full
           ? 'Give your agents a question and a decision to inform.'
           : 'Intelligence that works together.'}
       </p>
       <form
         onSubmit={submit}
-        className="composer mx-auto mt-6 max-w-[790px] text-left"
+        className="composer mx-auto mt-4 max-w-[790px] text-left"
       >
         <fieldset
           disabled={create.isPending}
-          className="min-w-0 rounded-[19px] bg-panel p-3 sm:p-4"
+          className="min-w-0 rounded-[19px] bg-panel p-3"
         >
           <textarea
             aria-label="Research question"
@@ -196,7 +196,7 @@ export function Composer({ full = false }: { full?: boolean }) {
               {create.error.message}
             </p>
           )}
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1">
               <label
                 className="flex items-center gap-1.5 rounded-lg bg-soft px-2 text-xs font-medium"
@@ -247,7 +247,7 @@ export function Composer({ full = false }: { full?: boolean }) {
           </div>
         </fieldset>
       </form>
-      <div className="mt-4 flex flex-wrap justify-center gap-2">
+      <div className="mt-3 flex flex-wrap justify-center gap-2">
         {examples.map(({ title, ...example }, i) => {
           const Icon = [ChartSpline, Radar, Lightbulb][i];
           return (

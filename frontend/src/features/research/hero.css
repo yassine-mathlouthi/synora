@@ -1,14 +1,14 @@
 .hero {
   position: relative;
   isolation: isolate;
-  padding: 116px 0 38px;
+  padding: 86px 0 22px;
   text-align: center;
 }
 .sky {
   pointer-events: none;
   position: absolute;
   inset: -28px -16px auto;
-  height: 390px;
+  height: 330px;
   z-index: -1;
   overflow: hidden;
   background:
@@ -51,7 +51,7 @@
 }
 .network {
   position: absolute;
-  top: 36px;
+  top: 15px;
   left: 50%;
   width: 560px;
   transform: translateX(-50%);
@@ -77,7 +77,7 @@
     0 0 46px var(--action);
   color: var(--accent);
 }
-.network i {
+.network .logo {
   width: 44px;
   height: 44px;
 }
@@ -152,12 +152,16 @@
 }
 .metric {
   transition:
-    transform var(--fast),
-    border-color var(--fast);
+    transform var(--standard) var(--ease),
+    box-shadow var(--standard),
+    border-color var(--standard);
 }
 .metric:hover {
   transform: translateY(-2px);
-  border-color: var(--accent);
+  border-color: color-mix(in srgb, var(--tone) 48%, var(--line));
+  box-shadow:
+    0 8px 20px color-mix(in srgb, var(--tone) 9%, transparent),
+    inset 0 1px color-mix(in srgb, var(--tone) 18%, transparent);
 }
 
 @media (max-width: 540px) {
@@ -184,5 +188,113 @@
   }
   .metric p {
     font-size: 21px;
+  }
+}
+
+.network span:has(i)::before {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  animation: breathe 4s ease-in-out infinite alternate;
+  opacity: 0.24;
+}
+@keyframes breathe {
+  to {
+    opacity: 0.05;
+    transform: scale(1.17);
+  }
+}
+.signal-path {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--cyan);
+}
+.signal-return {
+  left: 100%;
+  transform: scaleX(-1);
+  color: var(--accent);
+}
+.signal-path i {
+  display: block;
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 8px 1px currentColor;
+  opacity: 0;
+  animation: transmit 8s linear infinite;
+}
+.signal-path i + i {
+  animation-delay: -4s;
+}
+.signal-return i {
+  animation-direction: reverse;
+  animation-duration: 10s;
+}
+@keyframes transmit {
+  0% {
+    transform: translate(16px, 70px);
+  }
+  13% {
+    opacity: 1;
+  }
+  24% {
+    transform: translate(100px, 27px);
+    opacity: 0.3;
+  }
+  38% {
+    opacity: 1;
+  }
+  49% {
+    transform: translate(182px, 60px);
+    opacity: 0.3;
+  }
+  62% {
+    opacity: 1;
+  }
+  76%,
+  100% {
+    transform: translate(280px, 38px);
+    opacity: 0;
+  }
+}
+.composer:focus-within::after {
+  box-shadow:
+    0 0 0 3px var(--tint),
+    0 6px 40px var(--tint),
+    0 0 18px color-mix(in srgb, var(--cyan) 10%, transparent);
+  border: 1px solid var(--accent);
+  animation: focus-light 2s ease-in-out infinite alternate;
+}
+@keyframes focus-light {
+  to {
+    opacity: 0.55;
+  }
+}
+@media (max-height: 730px) and (min-width: 900px) {
+  .hero {
+    padding: 74px 0 18px;
+  }
+  .network {
+    transform: translateX(-50%) scale(0.88);
+    top: 8px;
+  }
+  .hero h1 {
+    font-size: 36px;
+  }
+  .hero .composer {
+    margin-top: 12px;
+  }
+  .hero textarea[name='question'] {
+    height: 40px;
+  }
+  .metric {
+    padding-block: 12px;
   }
 }

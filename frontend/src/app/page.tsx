@@ -85,7 +85,10 @@ export default function Overview() {
       >
         {stats.map(({ title, value, icon: Icon, color }, i) => (
           <Reveal key={title} delay={i * 0.05}>
-            <div className="metric card flex h-full flex-wrap items-center gap-3 p-4 xl:p-5">
+            <div
+              style={{ '--tone': color } as React.CSSProperties}
+              className="metric card flex h-full flex-wrap items-center gap-3 p-4"
+            >
               <span
                 className="grid size-10 place-items-center rounded-xl"
                 style={{
@@ -111,8 +114,8 @@ export default function Overview() {
           full workspace.
         </p>
       )}
-      <section className="mt-8">
-        <div className="mb-4 flex items-center justify-between">
+      <section className="mt-5">
+        <div className="mb-3 flex items-center justify-between">
           <h2 className="section-title flex items-center gap-2">
             <History size={18} className="text-accent" />
             Research activity
