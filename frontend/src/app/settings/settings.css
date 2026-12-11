@@ -1,0 +1,34 @@
+.preview {
+  display: grid;
+  grid-template-columns: 22% 1fr;
+  grid-template-rows: 1fr 2fr;
+  gap: 8px;
+  padding: 9px;
+  background-color: var(--preview-base);
+  height: clamp(58px, 7vw, 85px);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  --preview-base: #0b0e19;
+  --preview-card: #22273c;
+}
+.preview-light {
+  --preview-base: #f0f3fc;
+  --preview-card: #d6dcef;
+}
+.preview-system {
+  background: linear-gradient(115deg, var(--preview-base) 50%, #f0f3fc 50%);
+}
+.preview i {
+  border-radius: 4px;
+  background: var(--preview-card);
+}
+.preview i:first-child {
+  grid-row: span 2;
+}
+.preview i:nth-child(2) {
+  background: var(--action-hover);
+  width: 65%;
+}
+.preview-system i:last-child {
+  background: linear-gradient(115deg, var(--preview-card) 35%, #d6dcef 35%);
+}

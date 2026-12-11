@@ -18,6 +18,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { useQuery } from '@tanstack/react-query';
 import { useState, useEffect, useRef, type ReactNode } from 'react';
+import { usePreference } from '@/features/research/preferences';
 import { researchApi, useHealth } from '@/features/research/api';
 import { Button, buttonVariants } from './ui/button';
 import { Reveal } from './transition';
@@ -37,10 +38,11 @@ function Navigation({
   close?: () => void;
 }) {
   const pathname = usePathname();
+  const [recent] = usePreference('recent', 'on');
   const { data } = useQuery({
     queryKey: ['research'],
     queryFn: () => researchApi.list(),
-    enabled: !compact,
+    enabled: !compact && recent === 'on',
     refetchInterval: 30000,
   });
   const { resolvedTheme, setTheme } = useTheme();
@@ -95,7 +97,7 @@ function Navigation({
         {!compact && <p className="eyebrow mb-3 pl-3">Workspace</p>}
         {navigation.slice(0, 2).map((item) => link(item))}
       </div>
-      {!compact && !!data?.length && (
+      {recent === 'on' && !compact && !!data?.length && (
         <div className="border-t border-line pt-5">
           <p className="eyebrow mb-3 pl-3">Recent research</p>
           {data.slice(0, 5).map((run) => (
