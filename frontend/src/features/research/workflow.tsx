@@ -1,53 +1,26 @@
 'use client';
 
-import {
-  Background,
-  Controls,
-  useReactFlow,
-  useUpdateNodeInternals,
-  useStore,
-  MiniMap,
-  ReactFlow,
-  type Edge,
-} from '@xyflow/react';
+import { Background, Controls, MiniMap, ReactFlow } from '@xyflow/react';
 import { Maximize2, Minimize2, Network } from 'lucide-react';
-import { useReducedMotion } from 'motion/react';
+import { FlowNavigation, TransferEdge } from './flow-navigation';
+import { buildGraph, sourcesFor, type Layout } from './agent-graph';
 import { useTheme } from 'next-themes';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { agents, allAgents, specialists } from './agents';
-import type { Agent, AgentStatus, RunStatus } from './types';
+import { agents, allAgents } from './agents';
+import type { Agent, RunStatus } from './types';
 import type { AgentEntry } from './use-agent-events';
 import '@xyflow/react/dist/style.css';
 import './workflow.css';
-import { AgentCard, type AgentNode } from './agent-card';
+import { AgentCard } from './agent-card';
 import { AgentDetails } from './agent-details';
 import { EventFeed } from './event-feed';
 import type { RunDetail } from './types';
 import { AnimatePresence } from 'motion/react';
 
-const fullLayout = {
-  planner: 0,
-  market: 1,
-  competitor: 1,
-  financial: 1,
-  risk: 1,
-  verification: 2,
-  strategy: 3,
-};
 const nodeTypes = { agent: AgentCard };
-
-function statusFor(entries: AgentEntry[], runStatus: RunStatus): AgentStatus {
-  const status = entries.at(-1)?.event.status ?? 'pending';
-  if (status === 'running' || status === 'waiting' || status === 'pending') {
-    if (runStatus === 'cancelled') return 'cancelled';
-    if (runStatus === 'failed')
-      return status === 'running' ? 'failed' : 'skipped';
-  }
-  return status;
-}
-
+const edgeTypes = { transfer: TransferEdge };
 export function Workflow({
   entries,
   run,
@@ -63,82 +36,32 @@ export function Workflow({
 }) {
   const [agent, selectAgent] = useState<Agent | null>(null);
   const [expanded, setExpanded] = useState(false);
-  const reducedMotion = useReducedMotion();
+  const canvas = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = canvas.current;
+    if (!agent || !element || expanded) return;
+    element.scrollIntoView({
+      block: element.clientWidth <= 720 ? 'start' : 'center',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+    });
+  }, [agent, expanded]);
+
   const { resolvedTheme } = useTheme();
-  const [vertical, setVertical] = useState(false);
+  const [layout, setLayout] = useState<Layout>('compact');
   const live =
     connection === 'live' &&
     (runStatus === 'running' || runStatus === 'queued');
-  const { nodes, edges } = useMemo(() => {
-    const nodes: AgentNode[] = allAgents.map((key) => {
-      const own = entries.filter(({ event }) => event.agent === key);
-      const row = specialists.findIndex((value) => value === key);
-      return {
-        id: key,
-        type: 'agent',
-        width: 228,
-        height: 128,
-        position: vertical
-          ? {
-              x: row === -1 ? 136 : (row % 2) * 272,
-              y:
-                row === -1
-                  ? [0, 0, 555, 740][fullLayout[key]]
-                  : 185 + Math.floor(row / 2) * 185,
-            }
-          : { x: fullLayout[key] * 314, y: row === -1 ? 234 : row * 156 },
-        data: {
-          vertical,
-          live,
-          agent: key,
-          status: statusFor(own, runStatus),
-          entries: own,
-        },
-        selected: key === agent,
-        ariaLabel: `${agents[key].label}, ${statusFor(own, runStatus)}`,
-      };
-    });
-    const edges: Edge[] = nodes.flatMap((node) => {
-      const skipped = node.data.status === 'skipped';
-      const dependencies = skipped
-        ? undefined
-        : node.data.entries.findLast(({ event }) => event.dependencies.length)
-            ?.event.dependencies;
-      const planned: Agent[] =
-        node.id === 'planner'
-          ? []
-          : node.id === 'verification'
-            ? specialists
-            : node.id === 'strategy'
-              ? ['verification']
-              : ['planner'];
-      const followUp =
-        node.data.status === 'running' &&
-        node.data.entries.some(
-          ({ event }) => event.activity === 'Refining evidence',
-        );
-      const active = live && node.data.status === 'running' && !!dependencies;
-      const tone = `var(--${node.id})`;
-      const routes: Agent[] = followUp
-        ? ['verification']
-        : (dependencies ?? planned);
-      return routes.map((source) => ({
-        id: `${source}-${node.id}`,
-        source,
-        target: node.id,
-        type: 'default',
-        animated: active && !reducedMotion,
-        style: {
-          color: tone,
-          stroke: dependencies ? tone : 'var(--muted)',
-          opacity: active ? 1 : dependencies ? 0.68 : 0.32,
-          strokeDasharray: dependencies ? undefined : '5 6',
-        },
-        ariaLabel: `${agents[source].label} to ${agents[node.data.agent].label}`,
-      }));
-    });
-    return { nodes, edges };
-  }, [agent, entries, reducedMotion, runStatus, vertical, live]);
+  const { nodes, edges } = useMemo(
+    () => buildGraph(entries, runStatus, layout, live, agent),
+    [entries, runStatus, layout, live, agent],
+  );
+  const completed = nodes.filter((n) => n.data.status === 'completed').length;
+  const assigned = nodes.filter(
+    (n) => n.data.status !== 'skipped' && n.data.entries.length,
+  ).length;
+  const sources = sourcesFor(entries).length;
   const selected = nodes.find((node) => node.id === agent)?.data;
   useEffect(() => {
     if (!expanded && !agent) return;
@@ -154,7 +77,7 @@ export function Workflow({
   return (
     <section
       className={cn(
-        'card overflow-hidden',
+        'flow-shell card overflow-hidden',
         !expanded && 'relative',
         expanded &&
           'expanded-flow fixed inset-0 z-50 flex flex-col rounded-none',
@@ -180,13 +103,26 @@ export function Workflow({
               ) : (
                 'Connecting to event stream…'
               )}
-              {' · Dashed lines show planned routes'}
             </p>
           </div>
+        </div>
+        <div className="ml-auto hidden items-center gap-4 font-mono text-xs text-muted sm:flex">
+          {assigned > 0 && (
+            <span title="Agents with recorded assignments or activity">
+              <b className="text-success">
+                {completed}/{assigned}
+              </b>{' '}
+              completed
+            </span>
+          )}
+          <span>
+            <b className="text-cyan">{sources}</b> sources
+          </span>
         </div>
         <Button
           variant="outline"
           className="px-2.5"
+          data-tip={expanded ? 'Exit fullscreen · Esc' : 'Fullscreen'}
           onClick={() => setExpanded(!expanded)}
           aria-label={
             expanded ? 'Exit fullscreen workflow' : 'Fullscreen workflow'
@@ -195,33 +131,46 @@ export function Workflow({
           {expanded ? <Minimize2 /> : <Maximize2 />}
         </Button>
       </header>
-      <div className="workflow-canvas">
+      <div ref={canvas} className="workflow-canvas">
         <ReactFlow
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          onPaneClick={() => selectAgent(null)}
+          zoomOnScroll={expanded}
+          zoomActivationKeyCode="Control"
+          onNodeDoubleClick={(_, node) => selectAgent(node.data.agent)}
+          zoomOnDoubleClick={false}
           colorMode={resolvedTheme === 'dark' ? 'dark' : 'light'}
           fitView
           minZoom={0.2}
-          fitViewOptions={{ padding: 0.08 }}
+          fitViewOptions={{ padding: 0.055 }}
           nodesDraggable={false}
           nodesConnectable={false}
           onNodeClick={(_, node) => selectAgent(node.data.agent)}
         >
-          <AutoFit onLayout={setVertical} vertical={vertical} />
+          <FlowNavigation onLayout={setLayout} layout={layout} agent={agent} />
           <Background
             gap={19}
             size={1}
             color="var(--muted)"
             className="opacity-30"
           />
-          <Controls showInteractive={false} />
-          {!vertical && (
+          <Controls
+            showInteractive={false}
+            onFitView={() => selectAgent(null)}
+          />
+          <div className="pointer-events-none absolute top-4 left-4 z-10 hidden items-center gap-2 rounded-lg bg-panel/80 px-2 py-1 text-xs text-muted lg:flex">
+            <span className="w-6 border-t-2 border-dashed border-accent" />
+            Planned route
+          </div>
+          {layout !== 'portrait' && (
             <MiniMap
               pannable
               zoomable
 
-              style={{ width: 116, height: 75 }}
+              style={{ width: 122, height: 78 }}
               nodeColor={(n) => `var(--${n.id})`}
               nodeStrokeColor="var(--muted)"
               nodeStrokeWidth={2}
@@ -240,9 +189,10 @@ export function Workflow({
         )}
       </AnimatePresence>
       <div
-        className="flex flex-wrap gap-1.5 border-t border-line px-3 py-2"
+        className="flex flex-wrap items-center gap-1 border-t border-line px-3 py-2"
         aria-label="Inspect agents"
       >
+        <span className="eyebrow mr-2">Focus</span>
         {allAgents.map((id) => (
           <Button
             key={id}
@@ -254,6 +204,10 @@ export function Workflow({
             )}
             onClick={() => selectAgent(agent === id ? null : id)}
           >
+            <span
+              className="size-1.5 rounded-full"
+              style={{ background: `var(--${id})` }}
+            />
             {agents[id].label}
           </Button>
         ))}
@@ -261,29 +215,4 @@ export function Workflow({
       <EventFeed entries={entries} select={selectAgent} runStatus={runStatus} />
     </section>
   );
-}
-
-function AutoFit({
-  onLayout,
-  vertical,
-}: {
-  onLayout: (v: boolean) => void;
-  vertical: boolean;
-}) {
-  const width = useStore((s) => s.width);
-  const height = useStore((s) => s.height);
-  const { fitView } = useReactFlow();
-  const update = useUpdateNodeInternals();
-  useEffect(() => update(allAgents), [update, vertical]);
-  const reduced = useReducedMotion();
-  useEffect(() => {
-    if (!width || !height) return;
-    onLayout(width < 700);
-    const timer = setTimeout(
-      () => void fitView({ padding: 0.08, duration: reduced ? 0 : 220 }),
-      100,
-    );
-    return () => clearTimeout(timer);
-  }, [width, height, onLayout, vertical, fitView, reduced]);
-  return null;
 }

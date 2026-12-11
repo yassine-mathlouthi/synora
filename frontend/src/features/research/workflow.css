@@ -2,7 +2,7 @@
   background:
     radial-gradient(ellipse at center, var(--tint), transparent 70%),
     var(--surface);
-  height: clamp(480px, 64vh, 720px);
+  height: clamp(550px, 67dvh, 800px);
   min-height: 0;
   flex: 1 1 auto;
 }
@@ -31,14 +31,23 @@
   transition:
     stroke var(--standard),
     opacity var(--standard);
-  stroke-width: 2;
+  stroke-width: 2.5;
 }
-.workflow-canvas .react-flow__edge.animated path.react-flow__edge-path {
-  stroke-dasharray: 2 9;
-  stroke-linecap: round;
+.workflow-canvas .transfer path.react-flow__edge-path {
   stroke-width: 3;
-  filter: drop-shadow(0 0 4px currentColor);
-  animation-duration: 0.8s;
+  filter: drop-shadow(0 0 5px currentColor);
+}
+.workflow-canvas .react-flow__edge-path {
+  stroke-linecap: round;
+}
+.workflow-canvas .react-flow__handle {
+  background: var(--agent);
+  border: 2px solid var(--panel);
+  box-shadow: 0 0 8px var(--agent);
+}
+.node-activity,
+.agent-state {
+  animation: enter 240ms var(--ease);
 }
 .agent-card {
   width: 100%;
@@ -50,7 +59,8 @@
     color-mix(in srgb, var(--agent) 10%, var(--panel)),
     var(--panel) 63%
   );
-  padding: 14px;
+  position: relative;
+  padding: 12px 14px;
   box-shadow: var(--shadow);
   transition:
     border-color var(--standard),
@@ -62,8 +72,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   color: var(--agent);
   background: color-mix(in srgb, var(--agent) 12%, transparent);
   border-radius: 11px;
@@ -77,7 +87,7 @@
   box-shadow: 0 0 24px color-mix(in srgb, var(--agent) 22%, transparent);
 }
 .agent-card[data-status='skipped'] {
-  opacity: 0.78;
+  opacity: 0.87;
 }
 .agent-card[data-status='failed'] {
   border-color: var(--danger);
@@ -92,7 +102,15 @@
 .agent-card[data-status='running'] .agent-state {
   color: var(--agent);
 }
-.agent-card[data-live='true'] {
+.agent-card[data-live='true']:after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--agent) 9%, transparent),
+    0 0 32px color-mix(in srgb, var(--agent) 24%, transparent);
   animation: pulse-agent 2s ease-in-out infinite alternate;
 }
 .agent-card[data-live='true'] .agent-icon:after {
@@ -120,10 +138,11 @@
   }
 }
 @keyframes pulse-agent {
+  from {
+    opacity: 0.15;
+  }
   to {
-    box-shadow:
-      0 0 0 5px color-mix(in srgb, var(--agent) 9%, transparent),
-      0 0 32px color-mix(in srgb, var(--agent) 24%, transparent);
+    opacity: 1;
   }
 }
 body:has(.expanded-flow) {
@@ -140,4 +159,49 @@ body:has(.expanded-flow) {
   .expanded-flow {
     overflow-y: auto;
   }
+}
+
+.flow-shell {
+  container-type: inline-size;
+}
+@container (max-width:809px) {
+  .workflow-canvas {
+    height: clamp(540px, 135cqw, 800px);
+  }
+}
+@container (max-width:720px) {
+  .inspector {
+    position: fixed;
+    inset: auto 0 0;
+    max-height: 52dvh;
+    width: 100%;
+    border-radius: 18px 18px 0 0;
+    border-top: 1px solid var(--line);
+  }
+}
+@container (max-width: 500px) {
+  .agent-card .agent-icon {
+    width: 34px;
+    height: 34px;
+  }
+  .agent-card .agent-icon + div p:first-child {
+    font-size: 21px;
+  }
+  .agent-card .agent-icon + div p:last-child {
+    display: none;
+  }
+  .agent-card .node-activity {
+    font-size: 18px;
+  }
+  .agent-card .agent-state {
+    font-size: 15px;
+  }
+}
+@container (max-width:1020px) {
+  .workflow-canvas .react-flow__minimap {
+    display: none;
+  }
+}
+.expanded-flow .workflow-canvas {
+  height: auto;
 }

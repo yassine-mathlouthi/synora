@@ -1,6 +1,7 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { CheckCircle2, CircleAlert, ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { sourcesFor, type Layout } from './agent-graph';
 import { agents } from './agents';
 import type { Agent, AgentStatus } from './types';
 import type { AgentEntry } from './use-agent-events';
@@ -8,7 +9,7 @@ export interface CardData extends Record<string, unknown> {
   agent: Agent;
   status: AgentStatus;
   entries: AgentEntry[];
-  vertical: boolean;
+  layout: Layout;
   live: boolean;
 }
 export type AgentNode = Node<CardData, 'agent'>;
@@ -23,14 +24,14 @@ function ObservedTime() {
     return () => clearInterval(timer);
   }, []);
   return (
-    <span title="Observed since connecting to this agent">
-      {seconds}s observed
-    </span>
+    <span title="Observed since connecting to this agent">{seconds}s live</span>
   );
 }
 export function AgentCard({ data, selected }: NodeProps<AgentNode>) {
-  const { agent, status, entries, vertical, live } = data;
+  const { agent, status, entries, layout, live } = data;
   const { label, role, icon: Icon } = agents[agent];
+  const vertical = layout === 'portrait';
+  const sources = sourcesFor(entries).length;
   const latest = entries.at(-1)?.event;
   return (
     <div
@@ -44,34 +45,45 @@ export function AgentCard({ data, selected }: NodeProps<AgentNode>) {
         <Handle
           type="target"
           position={
-            !vertical
-              ? Position.Left
-              : agent === 'financial'
-                ? Position.Right
-                : agent === 'risk'
-                  ? Position.Left
-                  : Position.Top
+            layout === 'compact' && agent === 'strategy'
+              ? Position.Top
+              : !vertical
+                ? Position.Left
+                : agent === 'financial'
+                  ? Position.Right
+                  : agent === 'risk'
+                    ? Position.Left
+                    : Position.Top
           }
         />
       )}
       <div className="flex items-center gap-2.5">
         <span className="agent-icon">
-          <Icon size={19} />
+          <Icon size={21} />
         </span>
         <div>
-          <p className="text-sm font-semibold">{label}</p>
-          <p className="text-[11px] text-muted">{role}</p>
+          <p className="text-[18px] tracking-tight font-semibold">{label}</p>
+          <p className="text-[14px] text-muted">{role}</p>
         </div>
         <ChevronRight className="ml-auto text-muted" size={13} />
       </div>
-      <p className="my-3 truncate text-xs text-muted" title={latest?.activity}>
+      <p
+        key={latest?.activity}
+        className="node-activity my-2.5 truncate text-[15px]"
+        title={latest?.activity}
+      >
         {latest?.activity ??
           (status === 'pending'
             ? 'Awaiting assignment'
-            : 'No activity recorded')}
+            : status === 'skipped'
+              ? 'Not dispatched'
+              : 'No activity recorded')}
       </p>
-      <div className="flex justify-between border-t border-line pt-2 font-mono text-[10px] text-muted">
-        <span className="agent-state flex items-center gap-1.5 uppercase">
+      <div className="flex justify-between border-t border-line pt-2 font-mono text-[12px] text-muted">
+        <span
+          key={status}
+          className="agent-state flex items-center gap-1.5 uppercase"
+        >
           {status === 'completed' ? (
             <CheckCircle2 size={13} />
           ) : status === 'failed' ? (
@@ -81,6 +93,11 @@ export function AgentCard({ data, selected }: NodeProps<AgentNode>) {
           )}
           {status}
         </span>
+        {sources > 0 && (
+          <span title="Distinct sources" className="text-cyan">
+            {sources} src
+          </span>
+        )}
         {latest?.duration_ms != null ? (
           <span>{(latest.duration_ms / 1000).toFixed(1)}s</span>
         ) : live && status === 'running' ? (
@@ -91,13 +108,15 @@ export function AgentCard({ data, selected }: NodeProps<AgentNode>) {
         <Handle
           type="source"
           position={
-            !vertical
-              ? Position.Right
-              : agent === 'market'
+            layout === 'compact' && agent === 'verification'
+              ? Position.Bottom
+              : !vertical
                 ? Position.Right
-                : agent === 'competitor'
-                  ? Position.Left
-                  : Position.Bottom
+                : agent === 'market'
+                  ? Position.Right
+                  : agent === 'competitor'
+                    ? Position.Left
+                    : Position.Bottom
           }
         />
       )}
