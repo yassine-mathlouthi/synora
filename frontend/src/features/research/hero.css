@@ -40,7 +40,7 @@
   animation: drift 14s ease-in-out infinite alternate;
 }
 @media (min-width: 1582px) {
-  .wave {
+  .sky {
     mask-image: linear-gradient(90deg, transparent, black 14% 86%, transparent);
   }
 }
@@ -191,10 +191,12 @@
   }
 }
 
-.network span:has(i)::before {
-  content: '';
+.halo {
   position: absolute;
-  inset: -9px;
+  top: -2px;
+  left: 240px;
+  width: 80px;
+  height: 80px;
   border: 1px solid var(--accent);
   border-radius: 50%;
   animation: breathe 4s ease-in-out infinite alternate;

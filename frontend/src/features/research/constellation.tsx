@@ -70,6 +70,7 @@ export const Constellation = memo(function Constellation() {
             strokeDasharray="3 6"
           />
         </svg>
+        <b className="halo" />
         <b className="signal-path">
           <i />
           <i />
