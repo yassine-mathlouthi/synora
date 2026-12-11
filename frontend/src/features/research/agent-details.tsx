@@ -1,6 +1,8 @@
+import { spring } from '@/lib/motion';
 import { motion } from 'motion/react';
-import { X } from 'lucide-react';
+import { X, Clock3, BookOpen, Coins } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { sourcesFor } from './agent-graph';
 import { agents } from './agents';
 import type { CardData } from './agent-card';
 import type { RunDetail } from './types';
@@ -20,13 +22,7 @@ export function AgentDetails({
       data.entries.flatMap(({ event }) => (event.tool ? [event.tool] : [])),
     ),
   ];
-  const sources = [
-    ...new Map(
-      data.entries
-        .flatMap(({ event }) => event.sources)
-        .map((source) => [source.id, source]),
-    ).values(),
-  ];
+  const sources = sourcesFor(data.entries);
   const usage = data.entries.flatMap(({ event }) =>
     event.usage ? [event.usage] : [],
   );
@@ -37,14 +33,14 @@ export function AgentDetails({
   const Icon = agents[data.agent].icon;
   return (
     <motion.aside
-      initial={{ x: '100%' }}
-      animate={{ x: 0 }}
-      exit={{ x: '100%' }}
-      transition={{ duration: 0.24 }}
-      className="absolute inset-y-0 right-0 z-20 w-full max-w-sm overflow-auto border-l border-line bg-panel p-5 shadow-xl"
+      initial={{ x: 38, opacity: 0 }}
+      animate={{ x: 0, opacity: 1 }}
+      exit={{ x: 22, opacity: 0 }}
+      transition={spring.panel}
+      className="inspector absolute inset-y-0 right-0 z-20 w-[344px] overflow-auto border-l border-line bg-panel px-5 pb-5 shadow-xl"
       aria-label="Agent details"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="sticky top-0 flex items-center justify-between gap-2 bg-panel py-3">
         <h3 className="section-title flex items-center gap-2">
           <Icon size={19} style={{ color: `var(--${data.agent})` }} />
           {agents[data.agent].label}
@@ -58,9 +54,20 @@ export function AgentDetails({
           <X />
         </Button>
       </div>
-      <p className="eyebrow mb-3">{data.status}</p>
+      <p
+        className="eyebrow mb-3"
+        style={{
+          color:
+            data.status === 'failed' ? 'var(--danger)' : `var(--${data.agent})`,
+        }}
+      >
+        {data.status}
+      </p>
       <p className="mb-4 rounded-lg bg-soft p-3 text-sm">
-        {data.entries.at(-1)?.event.activity ?? 'Waiting for events'}
+        {data.entries.at(-1)?.event.activity ??
+          (data.status === 'skipped'
+            ? 'Not dispatched'
+            : 'No activity recorded')}
       </p>
       <p className="eyebrow mb-1">Objective</p>
       <p className="text-sm leading-6 text-muted">
@@ -83,27 +90,35 @@ export function AgentDetails({
           ))}
         </details>
       )}
-      {data.entries.length === 0 && (
-        <p className="mt-3 text-sm text-muted">
-          No activity recorded for this agent yet.
-        </p>
-      )}
+      <dl className="mt-4 grid gap-2 rounded-xl border border-line p-3 text-xs text-muted">
+        {[
+          {
+            label: 'Recorded time',
+            icon: Clock3,
+            value: durations.length
+              ? (durations.reduce((a, b) => a + b, 0) / 1000).toFixed(1) + 's'
+              : '—',
+          },
+          { label: 'Sources', icon: BookOpen, value: sources.length },
+          {
+            label: 'Tokens in / out',
+            icon: Coins,
+            value: usage.length
+              ? `${usage.reduce((a, b) => a + b.input_tokens, 0).toLocaleString()} / ${usage.reduce((a, b) => a + b.output_tokens, 0).toLocaleString()}`
+              : '—',
+          },
+        ].map(({ icon: Metric, label, value }) => (
+          <div className="flex items-center justify-between" key={label}>
+            <dt className="flex items-center gap-2">
+              <Metric size={14} />
+              {label}
+            </dt>
+            <dd className="font-mono text-ink">{value}</dd>
+          </div>
+        ))}
+      </dl>
       {tools.length > 0 && (
-        <p className="mt-3 text-xs text-muted">Tools: {tools.join(', ')}</p>
-      )}
-      {durations.length > 0 && (
-        <p className="mt-2 text-xs text-muted">
-          Recorded duration:{' '}
-          {(durations.reduce((a, b) => a + b, 0) / 1000).toFixed(1)}s
-        </p>
-      )}
-      {usage.length > 0 && (
-        <p className="mt-2 text-xs text-muted">
-          Reported tokens:{' '}
-          {usage.reduce((a, b) => a + b.input_tokens, 0).toLocaleString()} input
-          / {usage.reduce((a, b) => a + b.output_tokens, 0).toLocaleString()}{' '}
-          output
-        </p>
+        <p className="mt-3 text-xs text-muted">Tools · {tools.join(', ')}</p>
       )}
       {sources.length > 0 && (
         <details className="mt-4 border-t border-line pt-3">
