@@ -1,8 +1,10 @@
-# ResearchAI
+# Synora
 
-ResearchAI is an open-source business research workspace. Submit a question about a market, company, or business idea. A LangGraph workflow delegates work to specialized agents, checks the claims they produce, and assembles a report with recommendations, source excerpts, and gaps. The workflow canvas shows actual execution events, including retries and a possible follow-up investigation.
+**Intelligence that works together.**
 
-ResearchAI is designed for **local, single-user evaluation**. It is not a substitute for due diligence, legal advice, or primary market research.
+Synora is an open-source business research workspace. Submit a question about a market, company, or business idea. A LangGraph workflow delegates work to specialized agents, checks the claims they produce, and assembles a report with recommendations, source excerpts, and gaps. The workflow canvas shows actual execution events, including retries and a possible follow-up investigation.
+
+Synora is designed for **local, single-user evaluation**. It is not a substitute for due diligence, legal advice, or primary market research.
 
 ## What you can do
 
@@ -142,7 +144,7 @@ Event writes are serialized per run so a cursor cannot skip an uncommitted event
 - The public connector queries the **English Wikipedia search API** for excerpts with a descriptive user agent, a result cap, throttling, and `429` backoff. It does not fetch model-supplied URLs or follow redirects. Results are deduplicated by Wikimedia page ID.
 - The verifier is another model reviewing excerpts, **not** an independent fact-checking service. Wikipedia search excerpts are classified as secondary reference evidence. No confidence score is inferred, and unsupported findings are not treated as verified facts. Read the original source before acting.
 - Excerpts are untrusted text. The application renders them as plain React text, supplies them as data to the agents, checks citations against retrieved IDs, and never allows those excerpts to change network destinations. These controls reduce risk; they do not make model outputs trustworthy by default.
-- PostgreSQL stores submitted briefs, results and execution events. OpenAI receives research inputs and the excerpts needed for selected tasks. ResearchAI also sends query keywords to public search, so avoid entering confidential or sensitive data.
+- PostgreSQL stores submitted briefs, results and execution events. OpenAI receives research inputs and the excerpts needed for selected tasks. Synora also sends query keywords to public search, so avoid entering confidential or sensitive data.
 - No API secret is sent to the browser. CORS is **not** authentication. This stack has no user accounts, per-user quotas, TLS, or tenant isolation. Do not publish the ports or grant untrusted users access. Use one API worker until execution ownership and restart recovery are redesigned.
 
 ## Configuration reference

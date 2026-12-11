@@ -1,5 +1,5 @@
 {
-  "name": "research-ai-web",
+  "name": "synora-web",
   "version": "0.1.0",
   "private": true,
   "engines": {
@@ -13,6 +13,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@tanstack/react-query": "^5.90.0",
     "@xyflow/react": "^12.10.0",
     "class-variance-authority": "^0.7.1",

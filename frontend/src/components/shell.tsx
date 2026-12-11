@@ -32,7 +32,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <Link
             href="/"
             className="flex items-center gap-2.5 rounded-md md:px-2"
-            aria-label="ResearchAI overview"
+            aria-label="Synora overview"
           >
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-action text-action-ink">
               <Crosshair size={20} />

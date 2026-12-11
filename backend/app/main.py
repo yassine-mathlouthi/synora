@@ -22,7 +22,7 @@ def create_app() -> FastAPI:
 
     key = settings.openai_api_key.get_secret_value().strip() if settings.openai_api_key else ""
     if not key:
-        raise RuntimeError("Set OPENAI_API_KEY in the backend environment to start ResearchAI")
+        raise RuntimeError("Set OPENAI_API_KEY in the backend environment to start Synora")
 
     engine = create_async_engine(settings.database_url, pool_pre_ping=True, hide_parameters=True)
     repository = ResearchRepository(async_sessionmaker(engine, expire_on_commit=False))

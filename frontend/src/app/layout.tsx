@@ -2,12 +2,14 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Providers } from '@/components/providers';
 import { Shell } from '@/components/shell';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/jetbrains-mono';
 import './globals.css';
 
 export const metadata: Metadata = {
   title: {
-    default: 'ResearchAI · Intelligence Studio',
-    template: '%s · ResearchAI',
+    default: 'Synora · Intelligence that works together.',
+    template: '%s · Synora',
   },
   description:
     'An evidence-led business research workspace with a live team of AI agents.',

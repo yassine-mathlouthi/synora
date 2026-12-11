@@ -26,7 +26,7 @@ services:
       RESEARCH_TIMEOUT_SECONDS: ${RESEARCH_TIMEOUT_SECONDS:-300}
       RESEARCH_MAX_RETRIES: ${RESEARCH_MAX_RETRIES:-0}
       RESEARCH_OUTPUT_TOKENS: ${RESEARCH_OUTPUT_TOKENS:-1500}
-      RESEARCH_USER_AGENT: ${RESEARCH_USER_AGENT:-ResearchAI/0.1 (https://github.com/yassine-mathlouthi/synora)}
+      RESEARCH_USER_AGENT: ${RESEARCH_USER_AGENT:-Synora/0.1 (https://github.com/yassine-mathlouthi/synora)}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
