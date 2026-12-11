@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, HttpUrl, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
@@ -13,6 +13,16 @@ class Settings(BaseSettings):
     app_name: str = "ResearchAI"
     database_url: str = Field(repr=False)
     cors_origins: list[str] = ["http://localhost:3000"]
+
+    default_ai_provider: Literal["openai", "ollama"] = "ollama"
+    openai_api_key: SecretStr | None = None
+    openai_model: str = "gpt-4.1-mini"
+    ollama_base_url: HttpUrl = HttpUrl("http://localhost:11434")
+    ollama_model: str = "qwen2.5:7b"
+    research_timeout_seconds: int = Field(300, ge=30, le=1800)
+    research_max_retries: int = Field(1, ge=0, le=2)
+    research_output_tokens: int = Field(2500, ge=800, le=6000)
+    research_user_agent: str = "ResearchAI/0.1 (local business research)"
 
     @field_validator("database_url")
     @classmethod
