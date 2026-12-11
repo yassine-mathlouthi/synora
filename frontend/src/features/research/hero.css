@@ -126,3 +126,28 @@
   transform: translateY(-2px);
   border-color: var(--accent);
 }
+
+@media (max-width: 540px) {
+  .network {
+    transform: translateX(-50%) scale(0.64);
+  }
+  .network span:first-of-type,
+  .network span:last-of-type {
+    display: none;
+  }
+  .hero h1 {
+    text-wrap: balance;
+  }
+  .metric {
+    flex-direction: column;
+    align-items: start;
+    gap: 8px;
+  }
+  .metric > span {
+    width: 32px;
+    height: 32px;
+  }
+  .metric p {
+    font-size: 21px;
+  }
+}
