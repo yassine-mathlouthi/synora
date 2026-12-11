@@ -1,5 +1,7 @@
 'use client';
 
+import { tooltipStyle } from './coverage';
+import { useReducedMotion } from 'motion/react';
 import { Calculator } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -33,6 +35,7 @@ function numberFrom(input: string, integer: boolean) {
 }
 
 export function FinancialScenario() {
+  const reduced = useReducedMotion();
   const [inputs, setInputs] = useState<Record<Field, string>>({
     investment: '',
     price: '',
@@ -176,11 +179,7 @@ export function FinancialScenario() {
                       ? money.format(value)
                       : String(value ?? '')
                   }
-                  contentStyle={{
-                    background: 'var(--panel)',
-                    borderColor: 'var(--line)',
-                    color: 'var(--ink)',
-                  }}
+                  contentStyle={tooltipStyle}
                 />
                 <Legend />
                 <Line
@@ -188,9 +187,10 @@ export function FinancialScenario() {
                   dataKey="cash"
                   name={`Cumulative cash (${currency})`}
                   stroke="var(--accent)"
-                  strokeWidth={2}
+                  strokeWidth={3}
                   dot={false}
-                  isAnimationActive={false}
+                  isAnimationActive={!reduced}
+                  animationDuration={480}
                 />
               </LineChart>
             </ResponsiveContainer>
