@@ -50,6 +50,9 @@
   animation: enter 240ms var(--ease);
 }
 .agent-card {
+  display: grid;
+  grid-template-rows: 48px 1fr auto;
+  align-items: center;
   width: 100%;
   height: 100%;
   border: 1px solid var(--line);
@@ -190,8 +193,12 @@ body:has(.expanded-flow) {
   .agent-card .agent-icon + div p:last-child {
     display: none;
   }
+  .agent-card {
+    grid-template-rows: 38px 1fr auto;
+  }
   .agent-card .node-activity {
-    font-size: 18px;
+    font-size: 17px;
+    line-height: 20px;
   }
   .agent-card .agent-state {
     font-size: 15px;

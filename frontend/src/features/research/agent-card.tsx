@@ -69,7 +69,7 @@ export function AgentCard({ data, selected }: NodeProps<AgentNode>) {
       </div>
       <p
         key={latest?.activity}
-        className="node-activity my-2.5 truncate text-[15px]"
+        className="node-activity line-clamp-2 text-[15px] leading-[18px]"
         title={latest?.activity}
       >
         {latest?.activity ??
@@ -79,7 +79,7 @@ export function AgentCard({ data, selected }: NodeProps<AgentNode>) {
               ? 'Not dispatched'
               : 'No activity recorded')}
       </p>
-      <div className="flex justify-between border-t border-line pt-2 font-mono text-[12px] text-muted">
+      <div className="flex justify-between border-t border-line pt-1.5 font-mono text-[12px] text-muted">
         <span
           key={status}
           className="agent-state flex items-center gap-1.5 uppercase"
