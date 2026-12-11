@@ -106,8 +106,8 @@ summary {
     box-shadow var(--standard),
     transform var(--fast) var(--ease);
 }
-button:active,
-.primary:active {
+button:not([data-motion-control]):active,
+a.primary:active {
   transform: scale(0.97);
 }
 :where(h1, h2, h3, p, li, dd, blockquote) {
@@ -148,7 +148,9 @@ button:active,
     box-shadow:
       inset 0 1px 1px #fff7,
       0 3px 22px color-mix(in srgb, var(--action) 40%, transparent);
-    transform: translateY(-1px);
+    &:not([data-motion-control]) {
+      transform: translateY(-1px);
+    }
   }
 }
 .reveal {
@@ -214,4 +216,79 @@ dialog[open] {
     background: var(--tint);
     color: var(--accent);
   }
+}
+
+[data-motion-control] {
+  transition-property: background-color, border-color, color, box-shadow;
+}
+[data-motion-control]:focus-visible {
+  box-shadow: 0 0 0 5px var(--tint);
+}
+[data-tip] {
+  position: relative;
+}
+[data-tip]::after {
+  content: attr(data-tip);
+  pointer-events: none;
+  position: absolute;
+  z-index: 25;
+  top: calc(100% + 7px);
+  right: 0;
+  white-space: nowrap;
+  padding: 6px 9px;
+  color: var(--ink);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  font: 500 12px var(--font-sans);
+  opacity: 0;
+  transform: translateY(-3px);
+  transition:
+    opacity var(--fast),
+    transform var(--fast);
+}
+header [aria-label='Toggle sidebar']::after {
+  right: auto;
+  left: 0;
+}
+[data-tip]:is(:hover, :focus-visible)::after {
+  transition-delay: 340ms;
+  opacity: 1;
+  transform: none;
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+}
+.skeleton:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    var(--tint),
+    transparent 70%
+  );
+  animation: sweep 1.55s ease-in-out infinite;
+}
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+dialog[open]::backdrop {
+  animation: dim 200ms ease-out;
+}
+@keyframes dim {
+  from {
+    opacity: 0;
+  }
+}
+:root:has(dialog[open]) {
+  overflow: hidden;
 }

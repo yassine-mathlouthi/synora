@@ -1,5 +1,6 @@
 import { cva, type VariantProps } from 'class-variance-authority';
-import type { ComponentProps } from 'react';
+import { motion, type HTMLMotionProps } from 'motion/react';
+import { pressable } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
 export const buttonVariants = cva(
@@ -21,9 +22,11 @@ export function Button({
   variant,
   type = 'button',
   ...props
-}: ComponentProps<'button'> & VariantProps<typeof buttonVariants>) {
+}: HTMLMotionProps<'button'> & VariantProps<typeof buttonVariants>) {
   return (
-    <button
+    <motion.button
+      {...pressable}
+      data-motion-control=""
       type={type}
       className={cn(buttonVariants({ variant }), className)}
       {...props}

@@ -17,6 +17,7 @@ import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { motion } from 'motion/react';
+import { spring } from '@/lib/motion';
 import { useQuery } from '@tanstack/react-query';
 import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { usePreference } from '@/features/research/preferences';
@@ -31,7 +32,6 @@ const navigation = [
   { href: '/history', title: 'Research history', icon: History },
   { href: '/settings', title: 'Settings', icon: Settings2 },
 ];
-const slide = { duration: 0.22, ease: [0.2, 0.75, 0.2, 1] } as const;
 function Navigation({
   compact,
   close,
@@ -210,7 +210,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <motion.header
           layout="position"
           layoutDependency={compact}
-          transition={slide}
+          transition={spring.panel}
           className="flex h-16 items-center gap-3 border-b border-line/70 px-4 text-sm sm:px-7"
         >
           <Button
@@ -226,6 +226,7 @@ export function Shell({ children }: { children: ReactNode }) {
             aria-expanded={!compact}
             variant="ghost"
             aria-label="Toggle sidebar"
+            data-tip={compact ? 'Expand sidebar' : 'Collapse sidebar'}
             onClick={() => toggle(!compact)}
           >
             <PanelLeft />
@@ -255,7 +256,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <motion.main
           layout="position"
           layoutDependency={compact}
-          transition={slide}
+          transition={spring.panel}
           id="main"
           className="mx-auto max-w-[1340px] px-4 pt-7 pb-14 sm:px-7 lg:px-10 xl:px-12"
         >

@@ -102,7 +102,7 @@ export function LoadingRows() {
     <div role="status" className="grid gap-3 p-5">
       <span className="sr-only">Loading research projects</span>
       {[0, 1, 2].map((index) => (
-        <div key={index} className="h-9 animate-pulse rounded-md bg-soft" />
+        <div key={index} className="skeleton h-10 rounded-lg bg-soft" />
       ))}
     </div>
   );
