@@ -119,76 +119,77 @@ export function Composer({ full = false }: { full?: boolean }) {
               expand(true);
             }}
           />
-          {expanded && (
-            <div className="my-4 space-y-3 border-t border-line pt-3 animate-[enter_.25s_ease]">
-              <div className="grid gap-4 sm:grid-cols-2">
+          <div
+            hidden={!expanded}
+            className="my-4 space-y-3 border-t border-line pt-3 animate-[enter_.25s_ease]"
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="field-label" htmlFor="market">
+                  Target market
+                </label>
+                <input
+                  id="market"
+                  name="market"
+                  required
+                  maxLength={160}
+                  className="field"
+                  placeholder="Country, region or segment"
+                  value={brief.market}
+                  onChange={(e) =>
+                    setBrief({ ...brief, market: e.target.value })
+                  }
+                />
+              </div>
+              <div>
+                <label className="field-label" htmlFor="objective">
+                  Decision or goal
+                </label>
+                <input
+                  id="objective"
+                  name="objective"
+                  required
+                  maxLength={160}
+                  className="field"
+                  placeholder="What will this research inform?"
+                  value={brief.objective}
+                  onChange={(e) =>
+                    setBrief({ ...brief, objective: e.target.value })
+                  }
+                />
+              </div>
+            </div>
+            <details className="rounded-lg border border-line px-3 py-2.5">
+              <summary className="cursor-pointer text-sm font-semibold">
+                Optional business context
+              </summary>
+              <div className="mt-3 space-y-3">
                 <div>
-                  <label className="field-label" htmlFor="market">
-                    Target market
+                  <label className="field-label" htmlFor="industry">
+                    Industry
                   </label>
                   <input
-                    id="market"
-                    name="market"
-                    required
-                    maxLength={160}
+                    name="industry"
+                    id="industry"
                     className="field"
-                    placeholder="Country, region or segment"
-                    value={brief.market}
-                    onChange={(e) =>
-                      setBrief({ ...brief, market: e.target.value })
-                    }
+                    maxLength={160}
                   />
                 </div>
                 <div>
-                  <label className="field-label" htmlFor="objective">
-                    Decision or goal
+                  <label className="field-label" htmlFor="context">
+                    Background or constraints
                   </label>
-                  <input
-                    id="objective"
-                    name="objective"
-                    required
-                    maxLength={160}
+                  <textarea
+                    name="context"
+                    id="context"
                     className="field"
-                    placeholder="What will this research inform?"
-                    value={brief.objective}
-                    onChange={(e) =>
-                      setBrief({ ...brief, objective: e.target.value })
-                    }
+                    rows={3}
+                    maxLength={800}
                   />
                 </div>
               </div>
-              <details className="rounded-lg border border-line px-3 py-2.5">
-                <summary className="cursor-pointer text-sm font-semibold">
-                  Optional business context
-                </summary>
-                <div className="mt-3 space-y-3">
-                  <div>
-                    <label className="field-label" htmlFor="industry">
-                      Industry
-                    </label>
-                    <input
-                      name="industry"
-                      id="industry"
-                      className="field"
-                      maxLength={160}
-                    />
-                  </div>
-                  <div>
-                    <label className="field-label" htmlFor="context">
-                      Background or constraints
-                    </label>
-                    <textarea
-                      name="context"
-                      id="context"
-                      className="field"
-                      rows={3}
-                      maxLength={800}
-                    />
-                  </div>
-                </div>
-              </details>
-            </div>
-          )}
+            </details>
+          </div>
           {create.error && (
             <p role="alert" className="my-3 text-sm text-danger">
               {create.error.message}

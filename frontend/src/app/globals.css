@@ -176,3 +176,39 @@ dialog[open] {
     scroll-behavior: auto !important;
   }
 }
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select::picker-icon {
+    color: var(--muted);
+    transition: rotate var(--fast);
+  }
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+  select::picker(select) {
+    margin-block: 5px;
+    min-width: 9rem;
+    padding: 4px;
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-size: 14px;
+    box-shadow: var(--shadow);
+    animation: enter var(--fast) var(--ease);
+  }
+  option {
+    padding: 8px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  option:checked,
+  option:hover,
+  option:focus {
+    background: var(--tint);
+    color: var(--accent);
+  }
+}
