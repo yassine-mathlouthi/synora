@@ -53,11 +53,13 @@ export function Workflow({
   run,
   runStatus,
   connection,
+  reconnect,
 }: {
   entries: AgentEntry[];
   run: RunDetail;
   runStatus: RunStatus;
   connection: string;
+  reconnect: () => void;
 }) {
   const [agent, selectAgent] = useState<Agent | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -74,6 +76,8 @@ export function Workflow({
       return {
         id: key,
         type: 'agent',
+        width: 228,
+        height: 128,
         position: vertical
           ? {
               x: row === -1 ? 136 : (row % 2) * 272,
@@ -163,14 +167,20 @@ export function Workflow({
           <div>
             <h2 className="section-title">Agent workflow</h2>
             <p className="text-xs text-muted" aria-live="polite">
-              {connection === 'finished'
-                ? 'Execution history'
-                : connection === 'live'
-                  ? 'Receiving execution events'
-                  : connection === 'reconnecting'
-                    ? 'Reconnecting to event stream…'
-                    : 'Connecting to event stream…'}
-              {' · Dashed routes are unconfirmed'}
+              {connection === 'offline' ? (
+                <button className="text-danger underline" onClick={reconnect}>
+                  Stream disconnected · Retry
+                </button>
+              ) : connection === 'finished' ? (
+                'Execution history'
+              ) : connection === 'live' ? (
+                'Receiving execution events'
+              ) : connection === 'reconnecting' ? (
+                'Reconnecting to event stream…'
+              ) : (
+                'Connecting to event stream…'
+              )}
+              {' · Dashed lines show planned routes'}
             </p>
           </div>
         </div>

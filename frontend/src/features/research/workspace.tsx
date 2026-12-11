@@ -41,7 +41,7 @@ export function Workspace({ id }: { id: string }) {
 }
 
 function LoadedWorkspace({ run }: { run: RunDetail }) {
-  const { entries, connection } = useAgentEvents(run.id);
+  const { entries, connection, reconnect } = useAgentEvents(run.id);
   const query = useQueryClient();
   const router = useRouter();
   const [view, setView] = useState<'report' | 'workflow' | null>(null);
@@ -212,6 +212,7 @@ function LoadedWorkspace({ run }: { run: RunDetail }) {
           entries={entries}
           runStatus={run.status}
           connection={connection}
+          reconnect={reconnect}
         />
       ) : run.report ? (
         <ResearchDashboard

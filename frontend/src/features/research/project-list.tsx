@@ -112,6 +112,7 @@ function ActivePreview({ id }: { id: string }) {
   const { entries, connection } = useAgentEvents(id);
   const event = entries.at(-1)?.event;
   if (connection === 'reconnecting') return 'Reconnecting…';
+  if (connection === 'offline') return 'Activity stream disconnected';
   return event
     ? `${agents[event.agent].label}: ${event.activity}`
     : 'Initializing…';
