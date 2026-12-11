@@ -138,6 +138,8 @@
   .hero h1 {
     text-wrap: balance;
   }
+}
+@media (max-width: 540px), (min-width: 1024px) and (max-width: 1180px) {
   .metric {
     flex-direction: column;
     align-items: start;
