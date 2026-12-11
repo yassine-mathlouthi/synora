@@ -1,0 +1,45 @@
+.rail {
+  transition: width var(--standard) var(--ease);
+}
+.logo {
+  display: block;
+  width: 34px;
+  height: 34px;
+  background: url('/icon.svg') center/contain no-repeat;
+  filter: drop-shadow(0 0 9px var(--tint));
+  animation: orbit 60s linear infinite;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  border-radius: var(--radius-lg);
+  color: var(--muted);
+  width: 100%;
+  white-space: nowrap;
+  font-weight: 500;
+  font-size: 13px;
+}
+.nav-item svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  transition: transform var(--fast);
+}
+.nav-item:hover svg {
+  transform: translateY(-1px) scale(1.08);
+}
+.nav-item:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.nav-item[aria-current] {
+  color: var(--accent);
+  background: linear-gradient(
+    90deg,
+    var(--tint),
+    color-mix(in srgb, var(--tint) 55%, transparent)
+  );
+  box-shadow: inset 2px 0 var(--accent);
+}

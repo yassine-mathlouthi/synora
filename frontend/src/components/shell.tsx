@@ -1,118 +1,255 @@
 'use client';
-
 import {
+  Activity,
   ArrowUpRight,
-  BookOpen,
-  Crosshair,
-  LayoutDashboard,
+  ChevronRight,
+  History,
+  LayoutGrid,
+  Menu,
+  Moon,
+  PanelLeft,
   Plus,
   Settings2,
+  Sun,
+  X,
 } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
-import { buttonVariants } from '@/components/ui/button';
+import { useRouter, usePathname } from 'next/navigation';
+import { useTheme } from 'next-themes';
+import { useQuery } from '@tanstack/react-query';
+import { useState, useEffect, useRef, type ReactNode } from 'react';
+import { researchApi, useHealth } from '@/features/research/api';
+import { Button, buttonVariants } from './ui/button';
+import { Reveal } from './transition';
 import { cn } from '@/lib/utils';
+import './shell.css';
 
 const navigation = [
-  { href: '/', title: 'Overview', icon: LayoutDashboard },
-  { href: '/history', title: 'Research history', icon: BookOpen },
+  { href: '/', title: 'Overview', icon: LayoutGrid },
+  { href: '/history', title: 'Research history', icon: History },
   { href: '/settings', title: 'Settings', icon: Settings2 },
 ];
-
+function Navigation({
+  compact,
+  close,
+}: {
+  compact: boolean;
+  close?: () => void;
+}) {
+  const pathname = usePathname();
+  const { data } = useQuery({
+    queryKey: ['research'],
+    queryFn: () => researchApi.list(),
+    enabled: !compact,
+    refetchInterval: 30000,
+  });
+  const { resolvedTheme, setTheme } = useTheme();
+  return (
+    <nav
+      className="flex h-full flex-col gap-6 overflow-y-auto overflow-x-hidden p-4"
+      aria-label="Workspace"
+    >
+      <div className="flex h-9 shrink-0 items-center gap-2.5 px-1">
+        <Link
+          href="/"
+          onClick={close}
+          aria-label="Synora overview"
+          className="flex items-center gap-2.5 text-[23px] font-semibold tracking-[-.045em]"
+        >
+          <span className="logo" />
+          {!compact && 'Synora'}
+        </Link>
+        {close && (
+          <Button
+            variant="ghost"
+            className="ml-auto"
+            aria-label="Close navigation"
+            onClick={close}
+          >
+            <X />
+          </Button>
+        )}
+      </div>
+      <Link
+        onClick={close}
+        href="/new"
+        title="New research (Alt+N)"
+        className={buttonVariants({
+          className: cn(
+            'min-h-10 whitespace-nowrap',
+            compact ? 'px-0' : 'justify-start',
+          ),
+        })}
+      >
+        <Plus />
+        {!compact && (
+          <>
+            New research{' '}
+            <kbd className="ml-auto rounded border border-white/25 px-1 text-[10px] max-md:hidden">
+              Alt N
+            </kbd>
+          </>
+        )}
+      </Link>
+      <div className="space-y-1">
+        {!compact && <p className="eyebrow mb-3 pl-3">Workspace</p>}
+        {navigation.slice(0, 2).map((item) => link(item))}
+      </div>
+      {!compact && !!data?.length && (
+        <div className="border-t border-line pt-5">
+          <p className="eyebrow mb-3 pl-3">Recent research</p>
+          {data.slice(0, 5).map((run) => (
+            <Link
+              key={run.id}
+              className="nav-item text-xs"
+              onClick={close}
+              href={`/research/${run.id}`}
+              title={run.title}
+              aria-current={
+                pathname === `/research/${run.id}` ? 'page' : undefined
+              }
+            >
+              <span
+                className={cn(
+                  'size-1.5 shrink-0 rounded-full bg-muted',
+                  run.status === 'completed' && 'bg-success',
+                  run.status === 'failed' && 'bg-danger',
+                  run.status === 'running' && 'animate-pulse bg-cyan',
+                )}
+              />
+              <span className="truncate">{run.title}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+      <div className="mt-auto space-y-1 border-t border-line pt-3">
+        {link(navigation[2])}
+        <button
+          className="nav-item"
+          title="Toggle theme"
+          onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+        >
+          <Sun className="hidden dark:block" />
+          <Moon className="dark:hidden" />
+          {!compact && (
+            <>
+              <span className="hidden dark:inline">Light mode</span>
+              <span className="dark:hidden">Dark mode</span>
+            </>
+          )}
+        </button>
+        <a
+          className="nav-item"
+          title="Open-source project"
+          href="https://github.com/yassine-mathlouthi/synora"
+          target="_blank"
+          rel="noreferrer"
+        >
+          <ArrowUpRight />
+          {!compact && 'Open-source project'}
+        </a>
+      </div>
+    </nav>
+  );
+  function link({ href, title, icon: Icon }: (typeof navigation)[number]) {
+    return (
+      <Link
+        key={href}
+        onClick={close}
+        className="nav-item"
+        href={href}
+        title={title}
+        aria-current={pathname === href ? 'page' : undefined}
+      >
+        <Icon />
+        {!compact && title}
+      </Link>
+    );
+  }
+}
 export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const health = useHealth();
+  const [compact, toggle] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (e.altKey && e.code === 'KeyN') {
+        e.preventDefault();
+        dialog.current?.close();
+        router.push('/new');
+      }
+    }
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, [router]);
   const current =
-    navigation.find(({ href }) => href === pathname)?.title ??
+    navigation.find((item) => item.href === pathname)?.title ??
     (pathname === '/new' ? 'New research' : 'Research workspace');
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[214px_minmax(0,1fr)]">
-      <aside className="workspace-nav flex flex-col gap-5 border-b border-nav-line bg-nav px-4 py-4 text-nav-ink md:sticky md:top-0 md:h-dvh md:gap-8 md:border-r md:border-b-0 md:py-6">
-        <div className="flex items-center justify-between gap-3 md:block">
-          <Link
-            href="/"
-            className="flex items-center gap-2.5 rounded-md md:px-2"
-            aria-label="Synora overview"
+    <div className="flex min-h-dvh">
+      <aside
+        className={cn(
+          'rail sticky top-0 hidden h-dvh shrink-0 border-r border-line bg-nav md:block',
+          compact ? 'w-[76px]' : 'w-[222px] xl:w-[242px]',
+        )}
+      >
+        <Navigation compact={compact} />
+      </aside>
+      <dialog
+        ref={dialog}
+        className="m-0 h-dvh max-h-none w-72 bg-nav text-ink backdrop:bg-black/60"
+        aria-label="Navigation"
+      >
+        <Navigation compact={false} close={() => dialog.current?.close()} />
+      </dialog>
+      <div className="min-w-0 flex-1">
+        <header className="flex h-16 items-center gap-3 border-b border-line/70 px-4 text-sm sm:px-7">
+          <Button
+            className="px-2 md:hidden"
+            variant="ghost"
+            aria-label="Open navigation"
+            onClick={() => dialog.current?.showModal()}
           >
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-action text-action-ink">
-              <Crosshair size={20} />
-            </span>
-            <span className="text-base font-bold tracking-tight">
-              Research<span className="text-action">AI</span>
-              <small className="block text-[10px] font-medium tracking-wide text-nav-muted">
-                INTELLIGENCE STUDIO
-              </small>
-            </span>
-          </Link>
-          <Link href="/new" className={cn(buttonVariants(), 'md:hidden')}>
-            <Plus /> <span>New research</span>
-          </Link>
-        </div>
-        <div className="space-y-5">
+            <Menu />
+          </Button>
+          <Button
+            className="hidden px-2 md:flex"
+            aria-expanded={!compact}
+            variant="ghost"
+            aria-label="Toggle sidebar"
+            onClick={() => toggle(!compact)}
+          >
+            <PanelLeft />
+          </Button>
+          <span className="hidden items-center gap-3 text-muted sm:flex">
+            Workspace <ChevronRight size={14} />
+          </span>
+          <span className="font-medium">{current}</span>
           <Link
-            href="/new"
+            href="/settings"
             className={cn(
-              buttonVariants(),
-              'hidden w-full justify-start md:inline-flex',
+              'ml-auto flex items-center gap-2 rounded-full border border-line bg-panel/60 px-3 py-1.5 text-xs',
+              health.isError ? 'text-danger' : 'text-muted',
             )}
           >
-            <Plus /> New research
+            <Activity
+              size={14}
+              className={health.isSuccess ? 'text-success' : ''}
+            />
+            {health.isPending
+              ? 'Checking…'
+              : health.isError
+                ? 'API offline'
+                : 'API online'}
           </Link>
-          <nav aria-label="Workspace" className="flex flex-wrap gap-1 md:grid">
-            <p className="eyebrow mb-2 hidden px-3 text-nav-muted md:block">
-              Workspace
-            </p>
-            {navigation.map(({ href, title, icon: Icon }) => {
-              const active =
-                pathname === href ||
-                (href === '/history' && pathname.startsWith('/research/'));
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium',
-                    active
-                      ? 'bg-nav-active text-action'
-                      : 'text-nav-muted hover:bg-nav-active hover:text-nav-ink',
-                  )}
-                >
-                  <Icon size={16} />
-                  {title}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-        <div className="mt-auto hidden border-t border-nav-line px-2 pt-4 text-xs md:block">
-          <a
-            className="flex items-center justify-between text-nav-muted hover:text-nav-ink"
-            href="https://github.com/yassine-mathlouthi/synora"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Open-source project <ArrowUpRight size={14} />
-          </a>
-        </div>
-      </aside>
-      <div className="min-w-0">
-        <header className="hidden h-15 items-center justify-between border-b border-line bg-panel px-7 text-sm md:flex">
-          <span>
-            <span className="text-muted">Workspace</span>
-            <span className="mx-2.5 text-muted">/</span>
-            <strong className="font-semibold">{current}</strong>
-          </span>
-          <span className="eyebrow flex items-center gap-2">
-            <span className="size-1.5 rounded-full bg-accent" /> Research
-            console
-          </span>
         </header>
         <main
           id="main"
-          className="mx-auto w-full max-w-350 px-4 pt-7 pb-12 sm:px-7 lg:px-9 lg:pt-9"
+          className="mx-auto max-w-[1340px] px-4 pt-7 pb-14 sm:px-7 lg:px-10 xl:px-12"
         >
-          {children}
+          <Reveal key={pathname}>{children}</Reveal>
         </main>
       </div>
     </div>

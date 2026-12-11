@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import type {
   OpenAIUsageSummary,
   ResearchRequest,
@@ -59,3 +60,16 @@ export const researchApi = {
   eventUrl: (id: string) =>
     `${baseUrl}/research/${encodeURIComponent(id)}/events`,
 };
+
+export function useHealth() {
+  return useQuery({
+    queryKey: ['health'],
+    queryFn: async () => {
+      const response = await fetch(`${baseUrl}/health`, { cache: 'no-store' });
+      if (!response.ok || (await response.json()).status !== 'ok')
+        throw new Error('Database readiness check failed.');
+      return true;
+    },
+    refetchInterval: 30000,
+  });
+}
