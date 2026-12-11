@@ -14,7 +14,11 @@ import {
 } from 'lucide-react';
 import { useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
-import { useHealth } from '@/features/research/api';
+import { skipToken, useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
+import { motion } from 'motion/react';
+import { pressable } from '@/lib/motion';
+import { researchApi, useHealth } from '@/features/research/api';
 import { usePreference } from '@/features/research/preferences';
 import { UsageCard } from '@/features/research/usage-card';
 import './settings.css';
@@ -34,16 +38,17 @@ function Appearance({ saved }: { saved: () => void }) {
     () => false,
   );
   return (
-    <section className="card space-y-4 p-5">
+    <section className="card space-y-3 p-4">
       <h2 className="section-title flex items-center gap-2">
         <Palette size={18} className="text-accent" />
         Appearance
       </h2>
-      <div className="grid grid-cols-3 gap-2 sm:gap-4">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {themes.map(({ value, icon: Icon }) => {
           const selected = mounted && theme === value;
           return (
-            <button
+            <motion.button
+              {...pressable}
               key={value}
               aria-pressed={selected}
               className={cn(
@@ -67,17 +72,58 @@ function Appearance({ saved }: { saved: () => void }) {
                   <Check className="ml-auto text-accent" size={15} />
                 )}
               </span>
-            </button>
+            </motion.button>
           );
         })}
       </div>
     </section>
   );
 }
+function ProviderStatus() {
+  const recent = useQuery({
+    queryKey: ['research'],
+    queryFn: () => researchApi.list(),
+  });
+  const latest = recent.data?.[0];
+  const detail = useQuery({
+    queryKey: ['run', latest?.id],
+    queryFn: latest?.status === 'failed' ? () => researchApi.get(latest.id) : skipToken,
+  });
+  const error = latest?.status === 'failed' ? detail.data?.error : null;
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
+        OpenAI
+        <span className="flex items-center gap-1.5 rounded-full bg-soft px-2 py-1 text-xs text-muted">
+          <i className="size-1.5 rounded-full bg-muted" />
+          No live check
+        </span>
+      </div>
+      {recent.isPending || detail.isFetching ? (
+        <p role="status" className="skeleton h-6 rounded-lg bg-soft">
+          <span className="sr-only">Checking latest run…</span>
+        </p>
+      ) : error && /openai/i.test(error) ? (
+        <Link
+          href={`/research/${latest?.id}`}
+          className="block rounded-lg bg-warning/10 p-2.5 text-xs leading-5 text-warning hover:underline"
+        >
+          Last run · {error} →
+        </Link>
+      ) : (
+        <p className="text-xs leading-5 text-muted">
+          {recent.isError || detail.isError
+            ? 'Recent provider history is unavailable.'
+            : 'The system check covers the API and database only.'}
+        </p>
+      )}
+    </>
+  );
+}
 function SystemStatus() {
   const health = useHealth();
   return (
-    <section className="card space-y-4 p-5">
+    <section className="card space-y-3 p-4">
       <h2 className="section-title flex items-center gap-2">
         <Database size={18} className="text-cyan" />
         System status
@@ -86,14 +132,14 @@ function SystemStatus() {
         <span
           className={cn(
             'size-2 rounded-full',
-            health.isPending
+            health.isFetching
               ? 'bg-warning'
               : health.isError
                 ? 'bg-danger'
                 : 'bg-success',
           )}
         />
-        {health.isPending
+        {health.isFetching
           ? 'Checking services…'
           : health.isError
             ? 'Readiness check failed'
@@ -110,8 +156,21 @@ function SystemStatus() {
         onClick={() => void health.refetch()}
       >
         <RefreshCw className={health.isFetching ? 'animate-spin' : ''} />
-        {health.isFetching ? 'Checking…' : 'Check again'}
+        {health.isFetching
+          ? 'Checking…'
+          : health.isError
+            ? 'Retry'
+            : 'Check again'}
       </Button>
+      {!health.isFetching && health.isSuccess && (
+        <span className="ml-3 text-xs text-muted">
+          Checked{' '}
+          {new Date(health.dataUpdatedAt).toLocaleTimeString([], {
+            hour: '2-digit',
+            minute: '2-digit',
+          })}
+        </span>
+      )}
     </section>
   );
 }
@@ -121,7 +180,7 @@ export default function SettingsPage() {
   const [saved, setSaved] = useState(0);
   const notify = () => setSaved((n) => Math.max(0, n) + 1);
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-[960px] space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="eyebrow mb-2">Workspace preferences</p>
@@ -143,10 +202,10 @@ export default function SettingsPage() {
           )}
         </span>
       </header>
-      <div className="grid items-start gap-4 xl:grid-cols-[1.5fr_1fr]">
-        <div className="grid min-w-0 gap-4">
+      <div className="grid items-start gap-3 lg:grid-cols-[1.35fr_1fr]">
+        <div className="grid min-w-0 gap-3">
           <Appearance saved={notify} />
-          <section className="card space-y-4 p-5">
+          <section className="card space-y-3 p-4">
             <h2 className="section-title flex items-center gap-2">
               <Settings2 size={18} className="text-accent" />
               General
@@ -197,28 +256,19 @@ export default function SettingsPage() {
             </p>
           </section>
         </div>
-        <div className="grid gap-4">
+        <div className="grid gap-3">
           <SystemStatus />
-          <section className="card space-y-3 p-5">
+          <section className="card space-y-3 p-4">
             <h2 className="section-title flex items-center gap-2">
               <Cpu size={18} className="text-accent" />
               AI provider
             </h2>
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
-              OpenAI
-              <span
-                className="rounded-full bg-soft px-2 py-1 text-xs text-muted"
-                title="The health endpoint checks database connectivity only"
-              >
-                Availability unverified
-              </span>
-            </div>
+            <ProviderStatus />
             <div className="border-t border-line pt-3">
               <h3 className="text-sm font-medium">Model configuration</h3>
               <p className="mt-1 text-xs leading-5 text-muted">
                 GPT-6 Luna is the default. The active model and credentials are
-                managed on the server. Provider errors appear in each run’s
-                timeline.
+                managed on the server.
               </p>
             </div>
           </section>

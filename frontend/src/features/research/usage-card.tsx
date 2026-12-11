@@ -21,13 +21,13 @@ export function UsageCard() {
   const cost = data?.requests === 0 ? 0 : data?.estimated_cost_usd;
   const unpriced = data ? data.requests - data.priced_requests : 0;
   return (
-    <section className="card p-4 sm:p-5" aria-label="OpenAI API usage">
+    <section className="card p-4" aria-label="OpenAI API usage">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-xs font-semibold text-muted">
             Estimated OpenAI spend
           </h2>
-          <p className="mt-1.5 text-2xl font-bold tabular-nums">
+          <p className="mt-1.5 text-xl font-semibold tabular-nums">
             {cost == null ? '—' : dollars.format(cost)}
           </p>
         </div>
@@ -46,7 +46,8 @@ export function UsageCard() {
       </p>
       {unpriced > 0 && (
         <p className="text-xs leading-5 text-muted">
-          Pricing unavailable for {unpriced.toLocaleString()} {unpriced === 1 ? 'call' : 'calls'}.
+          Pricing unavailable for {unpriced.toLocaleString()}{' '}
+          {unpriced === 1 ? 'call' : 'calls'}.
         </p>
       )}
       <p className="text-xs leading-5 text-muted">
