@@ -1,0 +1,214 @@
+'use client';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, Copy, Pencil, Square, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState, type FormEvent } from 'react';
+import { Button } from '@/components/ui/button';
+import { cn, formatDate } from '@/lib/utils';
+import { isActive, researchApi } from './api';
+import { LoadingRows, Status } from './project-list';
+import type { RunDetail } from './types';
+import { useAgentEvents } from './use-agent-events';
+import { Workflow } from './workflow';
+
+export function Workspace({ id }: { id: string }) {
+  const run = useQuery({
+    queryKey: ['run', id],
+    queryFn: () => researchApi.get(id),
+    refetchInterval: (query) =>
+      query.state.data && isActive(query.state.data.status) ? 10_000 : false,
+  });
+  if (run.isPending)
+    return (
+      <div className="card">
+        <LoadingRows />
+      </div>
+    );
+  if (run.error)
+    return (
+      <div className="card p-5 text-sm">
+        <Link href="/history" className="text-accent underline">
+          Back to history
+        </Link>
+        <p role="alert" className="mt-3 text-danger">
+          {run.error.message}
+        </p>
+      </div>
+    );
+  return <LoadedWorkspace key={id} run={run.data} />;
+}
+
+function LoadedWorkspace({ run }: { run: RunDetail }) {
+  const { entries, connection } = useAgentEvents(run.id);
+  const query = useQueryClient();
+  const router = useRouter();
+  const [view, setView] = useState<'report' | 'workflow' | null>(null);
+  const [renaming, setRenaming] = useState(false);
+  const currentView = view ?? (run.report ? 'report' : 'workflow');
+  const actions = useMutation({
+    mutationFn: async (
+      action:
+        | { kind: 'rename'; title: string }
+        | { kind: 'cancel' | 'rerun' | 'delete' },
+    ) => {
+      if (action.kind === 'rename')
+        await researchApi.rename(run.id, action.title);
+      if (action.kind === 'cancel') await researchApi.cancel(run.id);
+      if (action.kind === 'delete') await researchApi.remove(run.id);
+      if (action.kind === 'rerun') return researchApi.rerun(run.id);
+    },
+    onSuccess: (result, action) => {
+      void query.invalidateQueries({ queryKey: ['research'] });
+      if (action.kind === 'delete') router.push('/history');
+      else if (result) router.push(`/research/${result.id}`);
+      else void query.invalidateQueries({ queryKey: ['run', run.id] });
+      if (action.kind === 'rename') setRenaming(false);
+    },
+  });
+  function rename(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const title = String(
+      new FormData(event.currentTarget).get('title') ?? '',
+    ).trim();
+    if (title) actions.mutate({ kind: 'rename', title });
+  }
+  return (
+    <div className="space-y-5">
+      <Link
+        href="/history"
+        className="inline-flex items-center gap-2 text-sm font-medium text-muted hover:text-accent"
+      >
+        <ArrowLeft size={15} /> Research history
+      </Link>
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0">
+          <div className="mb-2 flex flex-wrap items-center gap-2.5">
+            <p className="eyebrow">Research workspace</p>
+            <Status status={run.status} />
+          </div>
+          <h1 className="page-title break-words">{run.title}</h1>
+          <p className="mt-2 text-sm text-muted">
+            {run.request.market} · {formatDate(run.created_at)} ·{' '}
+            {run.request.provider === 'openai' ? 'OpenAI' : 'Ollama'}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Button
+            variant="outline"
+            disabled={actions.isPending}
+            aria-expanded={renaming}
+            onClick={() => setRenaming(!renaming)}
+          >
+            <Pencil /> Rename
+          </Button>
+          {isActive(run.status) ? (
+            <Button
+              variant="outline"
+              disabled={actions.isPending}
+              onClick={() => actions.mutate({ kind: 'cancel' })}
+            >
+              <Square /> Cancel run
+            </Button>
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                disabled={actions.isPending}
+                onClick={() => actions.mutate({ kind: 'rerun' })}
+              >
+                <Copy /> Rerun
+              </Button>
+              <Button
+                variant="ghost"
+                disabled={actions.isPending}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      'Permanently delete this investigation and its execution history?',
+                    )
+                  )
+                    actions.mutate({ kind: 'delete' });
+                }}
+                aria-label="Delete run"
+              >
+                <Trash2 />
+              </Button>
+            </>
+          )}
+        </div>
+      </header>
+      {renaming && (
+        <form
+          onSubmit={rename}
+          className="card flex max-w-2xl flex-wrap items-end gap-2 p-3"
+        >
+          <div className="min-w-44 flex-1">
+            <label className="field-label" htmlFor="title">
+              Project name
+            </label>
+            <input
+              name="title"
+              id="title"
+              defaultValue={run.title}
+              required
+              maxLength={120}
+              className="field"
+            />
+          </div>
+          <Button type="submit" disabled={actions.isPending}>
+            Save name
+          </Button>
+          <Button variant="ghost" onClick={() => setRenaming(false)}>
+            Cancel
+          </Button>
+        </form>
+      )}
+      {(run.error || actions.error) && (
+        <p role="alert" className="card p-4 text-sm text-danger">
+          {actions.error?.message ?? run.error}
+        </p>
+      )}
+      <div
+        className="flex flex-wrap gap-2 border-b border-line pb-2"
+        aria-label="Workspace views"
+      >
+        {(['report', 'workflow'] as const).map((item) => (
+          <Button
+            key={item}
+            variant="ghost"
+            aria-pressed={currentView === item}
+            className={cn(currentView === item && 'bg-tint text-accent')}
+            onClick={() => setView(item)}
+          >
+            {item === 'report' ? 'Overview' : 'Agent workflow'}
+          </Button>
+        ))}
+      </div>
+      {currentView === 'workflow' ? (
+        <Workflow
+          entries={entries}
+          runStatus={run.status}
+          connection={connection}
+        />
+      ) : (
+        <div className="card space-y-2 p-5">
+          <h2 className="section-title">
+            {run.report ? 'Recommendation' : 'Research brief'}
+          </h2>
+          <p className="text-sm leading-6 text-muted">
+            {run.report?.strategy.recommendation ?? run.request.question}
+          </p>
+          {!run.report && (
+            <p className="text-sm text-muted">
+              {isActive(run.status)
+                ? 'The report will appear when the investigation finishes.'
+                : 'No report was generated for this run.'}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

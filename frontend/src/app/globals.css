@@ -1,0 +1,83 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light;
+  --surface: #f5f7f7;
+  --panel: #ffffff;
+  --line: #dde5e3;
+  --ink: #172a28;
+  --muted: #526762;
+  --soft: #eff3f2;
+  --tint: #e4f4ed;
+  --accent: #09684f;
+  --accent-hover: #07533f;
+  --on-accent: #ffffff;
+  --danger: #a33232;
+}
+
+.dark {
+  color-scheme: dark;
+  --surface: #101b1a;
+  --panel: #172423;
+  --line: #304140;
+  --ink: #edf7f4;
+  --muted: #a4bab4;
+  --soft: #21312e;
+  --tint: #1d3a31;
+  --accent: #79dfb6;
+  --accent-hover: #a1eccd;
+  --on-accent: #102b20;
+  --danger: #ffaaaa;
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-soft: var(--soft);
+  --color-tint: var(--tint);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --font-sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
+}
+
+body {
+  @apply bg-surface font-sans text-ink antialiased;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@layer components {
+  .card {
+    @apply rounded-xl border border-line bg-panel shadow-[0_2px_5px_#122a2210];
+  }
+  .eyebrow {
+    @apply text-[10px] font-bold tracking-[.14em] text-muted uppercase;
+  }
+  .page-title {
+    @apply text-3xl font-bold tracking-tight sm:text-[2rem];
+  }
+  .section-title {
+    @apply text-base font-bold tracking-tight;
+  }
+  .field {
+    @apply w-full rounded-lg border border-line bg-panel px-3 py-2.5 text-sm text-ink placeholder:text-muted;
+  }
+  .field-label {
+    @apply mb-1.5 block text-sm font-semibold;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
