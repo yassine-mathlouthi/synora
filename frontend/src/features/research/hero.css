@@ -19,7 +19,6 @@
       color-mix(in srgb, var(--cyan) 10%, transparent),
       transparent 28%
     );
-  mask-image: linear-gradient(black 72%, transparent);
 }
 @media (min-width: 640px) {
   .sky {
@@ -36,17 +35,18 @@
     margin-inline: -32px;
   }
 }
+.wave {
+  mask-image: linear-gradient(black 72%, transparent);
+  animation: drift 14s ease-in-out infinite alternate;
+}
 @media (min-width: 1582px) {
-  .sky {
+  .wave {
     mask-image: linear-gradient(90deg, transparent, black 14% 86%, transparent);
   }
 }
-.wave {
-  animation: drift 14s ease-in-out infinite alternate;
-}
 @keyframes drift {
   to {
-    transform: translateY(13px) scaleY(0.89);
+    transform: translateY(-16px);
   }
 }
 .network {
@@ -93,6 +93,7 @@
 }
 .composer {
   position: relative;
+  isolation: isolate;
   border-radius: 20px;
   padding: 1px;
   background: linear-gradient(
@@ -102,20 +103,52 @@
     var(--accent) 66%,
     var(--cyan)
   );
-  background-size: 160% 100%;
-  animation: gleam 9s ease-in-out infinite alternate;
   box-shadow: 0 10px 42px var(--tint);
-  transition: box-shadow var(--standard);
 }
-.composer:focus-within {
+.composer::before,
+.composer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.composer::before {
+  background: linear-gradient(
+    115deg,
+    var(--cyan),
+    var(--accent),
+    var(--planner)
+  );
+  animation: gleam 7s ease-in-out infinite alternate;
+  opacity: 0;
+}
+.composer::after {
+  opacity: 0;
+  transition: opacity var(--fast) var(--ease);
   box-shadow:
     0 0 0 4px var(--tint),
     0 8px 54px var(--tint);
 }
+.composer:focus-within::after {
+  opacity: 1;
+}
 @keyframes gleam {
   to {
-    background-position: 100% 0;
+    opacity: 0.8;
   }
+}
+.brief-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 220ms var(--ease),
+    opacity 160ms ease;
+}
+.brief-fold[inert] {
+  grid-template-rows: 0fr;
+  opacity: 0;
 }
 .metric {
   transition:

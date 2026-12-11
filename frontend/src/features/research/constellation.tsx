@@ -16,6 +16,7 @@ export const Constellation = memo(function Constellation() {
   return (
     <div className="sky" aria-hidden>
       <svg
+        className="wave"
         viewBox="0 0 1200 370"
         preserveAspectRatio="none"
         width="100%"
@@ -34,7 +35,7 @@ export const Constellation = memo(function Constellation() {
             <circle key={i} {...s} />
           ))}
         </g>
-        <g className="wave" stroke="url(#wave)" fill="none">
+        <g stroke="url(#wave)" fill="none">
           {waves.map((d, i) => (
             <path
               key={i}
