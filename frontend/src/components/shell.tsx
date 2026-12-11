@@ -16,6 +16,7 @@ import {
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { useTheme } from 'next-themes';
+import { motion } from 'motion/react';
 import { useQuery } from '@tanstack/react-query';
 import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { usePreference } from '@/features/research/preferences';
@@ -30,6 +31,7 @@ const navigation = [
   { href: '/history', title: 'Research history', icon: History },
   { href: '/settings', title: 'Settings', icon: Settings2 },
 ];
+const slide = { duration: 0.22, ease: [0.2, 0.75, 0.2, 1] } as const;
 function Navigation({
   compact,
   close,
@@ -192,10 +194,8 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh">
       <aside
-        className={cn(
-          'rail sticky top-0 hidden h-dvh shrink-0 border-r border-line bg-nav md:block',
-          compact ? 'w-[76px]' : 'w-[222px] xl:w-[242px]',
-        )}
+        data-compact={compact}
+        className="rail sticky top-0 z-10 hidden h-dvh shrink-0 md:block"
       >
         <Navigation compact={compact} />
       </aside>
@@ -207,7 +207,12 @@ export function Shell({ children }: { children: ReactNode }) {
         <Navigation compact={false} close={() => dialog.current?.close()} />
       </dialog>
       <div className="min-w-0 flex-1">
-        <header className="flex h-16 items-center gap-3 border-b border-line/70 px-4 text-sm sm:px-7">
+        <motion.header
+          layout="position"
+          layoutDependency={compact}
+          transition={slide}
+          className="flex h-16 items-center gap-3 border-b border-line/70 px-4 text-sm sm:px-7"
+        >
           <Button
             className="px-2 md:hidden"
             variant="ghost"
@@ -246,13 +251,16 @@ export function Shell({ children }: { children: ReactNode }) {
                 ? 'API offline'
                 : 'API online'}
           </Link>
-        </header>
-        <main
+        </motion.header>
+        <motion.main
+          layout="position"
+          layoutDependency={compact}
+          transition={slide}
           id="main"
           className="mx-auto max-w-[1340px] px-4 pt-7 pb-14 sm:px-7 lg:px-10 xl:px-12"
         >
           <Reveal key={pathname}>{children}</Reveal>
-        </main>
+        </motion.main>
       </div>
     </div>
   );

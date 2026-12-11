@@ -151,6 +151,9 @@ button:active,
     transform: translateY(-1px);
   }
 }
+.reveal {
+  animation: enter 200ms var(--ease) backwards;
+}
 details[open] > :not(summary),
 [role='alert'],
 dialog[open] {

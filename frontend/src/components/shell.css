@@ -1,5 +1,33 @@
 .rail {
-  transition: width var(--standard) var(--ease);
+  --rail-width: 222px;
+  --collapsed-width: 76px;
+  width: var(--rail-width);
+  isolation: isolate;
+}
+@media (min-width: 1280px) {
+  .rail {
+    --rail-width: 242px;
+  }
+}
+.rail::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--rail-width);
+  border-right: 1px solid var(--line);
+  background: var(--nav);
+  z-index: -1;
+  pointer-events: none;
+  transition: transform 220ms var(--ease);
+}
+.rail[data-compact='true'] {
+  width: var(--collapsed-width);
+}
+.rail[data-compact='true']::before {
+  transform: translateX(calc(var(--collapsed-width) - var(--rail-width)));
+}
+.rail[data-compact='false'] nav {
+  animation: enter 180ms var(--ease);
 }
 .logo {
   display: block;
