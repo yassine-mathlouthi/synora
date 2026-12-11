@@ -258,7 +258,7 @@ export function Shell({ children }: { children: ReactNode }) {
           layoutDependency={compact}
           transition={spring.panel}
           id="main"
-          className="mx-auto max-w-[1340px] px-4 pt-7 pb-14 sm:px-7 lg:px-10 xl:px-12"
+          className="mx-auto max-w-[1340px] px-4 pt-7 pb-6 sm:px-7 lg:px-10 xl:px-12"
         >
           <Reveal key={pathname}>{children}</Reveal>
         </motion.main>

@@ -60,7 +60,7 @@ export function ProjectList({
         <li key={project.id}>
           <Link
             href={`/research/${project.id}`}
-            className="flex items-center justify-between gap-3 px-4 py-3.5 group hover:bg-soft focus-visible:outline-offset-[-3px] sm:px-5"
+            className="flex items-center justify-between gap-3 px-4 py-3 group hover:bg-soft focus-visible:outline-offset-[-3px] sm:px-5"
           >
             <span className="flex min-w-0 items-center gap-3">
               <span className="hidden size-9 shrink-0 place-items-center rounded-lg bg-soft text-accent sm:grid">
@@ -77,13 +77,19 @@ export function ProjectList({
                 {preview && <Preview project={project} />}
                 <time
                   dateTime={project.created_at}
-                  className="text-xs text-muted"
+                  className="text-xs text-muted sm:hidden"
                 >
                   {formatDate(project.created_at)}
                 </time>
               </span>
             </span>
             <span className="flex shrink-0 items-center gap-3">
+              <time
+                dateTime={project.created_at}
+                className="mr-2 hidden text-xs text-muted sm:block"
+              >
+                {formatDate(project.created_at)}
+              </time>
               <Status status={project.status} />
               <ArrowUpRight
                 size={16}
