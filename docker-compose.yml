@@ -21,19 +21,14 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
       CORS_ORIGINS: '${CORS_ORIGINS:-["http://localhost:3000"]}'
-      DEFAULT_AI_PROVIDER: ${DEFAULT_AI_PROVIDER:-ollama}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
-      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6-luna}
       RESEARCH_TIMEOUT_SECONDS: ${RESEARCH_TIMEOUT_SECONDS:-300}
-      RESEARCH_MAX_RETRIES: ${RESEARCH_MAX_RETRIES:-1}
-      RESEARCH_OUTPUT_TOKENS: ${RESEARCH_OUTPUT_TOKENS:-2500}
+      RESEARCH_MAX_RETRIES: ${RESEARCH_MAX_RETRIES:-0}
+      RESEARCH_OUTPUT_TOKENS: ${RESEARCH_OUTPUT_TOKENS:-1500}
       RESEARCH_USER_AGENT: ${RESEARCH_USER_AGENT:-ResearchAI/0.1 (https://github.com/yassine-mathlouthi/synora)}
     ports:
       - "127.0.0.1:8000:8000"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     depends_on:
       db:
         condition: service_healthy

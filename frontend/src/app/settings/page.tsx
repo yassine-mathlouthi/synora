@@ -2,28 +2,16 @@
 
 import { Cpu, Monitor } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { useSyncExternalStore } from 'react';
-import {
-  initialProvider,
-  preferredProvider,
-  setPreferredProvider,
-  subscribePreferences,
-} from '@/features/research/preferences';
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
-  const provider = useSyncExternalStore(
-    subscribePreferences,
-    preferredProvider,
-    initialProvider,
-  );
   return (
     <div className="max-w-3xl space-y-5">
       <header>
         <p className="eyebrow mb-2">Workspace preferences</p>
         <h1 className="page-title">Settings</h1>
         <p className="mt-2 text-sm text-muted">
-          Choose an appearance and a default provider for this browser.
+          Choose an appearance and review how inference is configured.
         </p>
       </header>
       <section className="card space-y-4 p-5">
@@ -46,31 +34,18 @@ export default function SettingsPage() {
           </select>
         </div>
       </section>
-      <section className="card space-y-4 p-5">
+      <section className="card space-y-3 p-5">
         <h2 className="section-title flex gap-2">
-          <Cpu size={19} className="text-accent" /> Inference
+          <Cpu size={19} className="text-accent" /> OpenAI inference
         </h2>
-        <div>
-          <label htmlFor="provider" className="field-label">
-            Preferred provider
-          </label>
-          <select
-            id="provider"
-            className="field max-w-64"
-            value={provider}
-            onChange={(event) => setPreferredProvider(event.target.value)}
-          >
-            <option value="">Server default</option>
-            <option value="ollama">Ollama (local)</option>
-            <option value="openai">OpenAI (cloud)</option>
-          </select>
-        </div>
         <p className="text-sm leading-6 text-muted">
-          Set model names with <code>OPENAI_MODEL</code> or{' '}
-          <code>OLLAMA_MODEL</code>, and point <code>OLLAMA_BASE_URL</code> to
-          your Ollama server in the backend environment. API keys stay on the
-          server. Per-agent token counts are available in the execution trace
-          when the provider reports them.
+          Research uses OpenAI. The default model is GPT-6 Luna, a low-cost
+          model for focused tasks. The configured <code>OPENAI_MODEL</code> and
+          API key stay on the server.
+        </p>
+        <p className="text-sm leading-6 text-muted">
+          Focused research uses fewer specialists. Look in the execution trace
+          for reported agent token counts.
         </p>
       </section>
     </div>

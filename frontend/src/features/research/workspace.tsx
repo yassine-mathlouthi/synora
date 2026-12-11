@@ -92,8 +92,7 @@ function LoadedWorkspace({ run }: { run: RunDetail }) {
           </div>
           <h1 className="page-title break-words">{run.title}</h1>
           <p className="mt-2 text-sm text-muted">
-            {run.request.market} · {formatDate(run.created_at)} ·{' '}
-            {run.request.provider === 'openai' ? 'OpenAI' : 'Ollama'}
+            {run.request.market} · {formatDate(run.created_at)}
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">

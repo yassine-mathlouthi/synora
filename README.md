@@ -13,18 +13,18 @@ ResearchAI is designed for **local, single-user evaluation**. It is not a substi
 | Evidence dashboard | Executive recommendation, suggested next steps, specialist findings, evidence coverage, unresolved gaps, and an excerpt drawer with links to the originals. |
 | Financial scenarios | For investigations that include the Financial agent, enter your own assumptions and see a 12-month cash projection, chart, table, and break-even. Calculations run in the browser without a model call. |
 | Research history | Search, filter, reopen, rename, cancel, rerun as a new project, or delete completed/failed/cancelled investigations. |
-| Settings | Browser-local provider preference and light, dark, or system appearance. Model names and endpoints are server configuration. |
+| Settings | Light, dark, or system appearance. The OpenAI model and key are set on the server. |
 
 ## Quick start with Docker Compose
 
-Prerequisites: Docker Engine or Docker Desktop with Compose v2, plus either an OpenAI API key or an Ollama server with a model that handles structured JSON reliably.
+Prerequisites: Docker Engine or Docker Desktop with Compose v2 and an OpenAI API key with API billing enabled.
 
 ```sh
 cp .env.example .env
 ```
 
 1. In `.env`, replace `POSTGRES_PASSWORD` and the corresponding password in `DATABASE_URL`. Keep `db` as the database hostname. Choose a URL-safe password or percent-encode it in `DATABASE_URL`.
-2. Configure a provider using the instructions below.
+2. Set `OPENAI_API_KEY` in `.env`. Leave `OPENAI_MODEL=gpt-6-luna` for the low-cost default.
 3. Start the stack:
 
 ```sh
@@ -35,19 +35,9 @@ Open **http://localhost:3000**. The API is at **http://localhost:8000**, with [i
 
 `docker compose down` stops the stack and retains data. `docker compose down -v` also deletes the local database volume. Changing the PostgreSQL initialization password in `.env` does not update an existing volume's database password.
 
-### OpenAI
+### OpenAI and spending controls
 
-Set `DEFAULT_AI_PROVIDER=openai` and add `OPENAI_API_KEY` to the backend environment (the root `.env` with Compose). Set `OPENAI_MODEL` if you want to override `gpt-4.1-mini`. Choose a model compatible with the Responses API and JSON output. The API account is billed separately; a Codex subscription is **not** an application inference credential. If you leave Ollama as the server default, you can still supply a key and select OpenAI in the UI for subsequent runs.
-
-### Ollama
-
-Install [Ollama](https://ollama.com/), start it, and pull the model named in `OLLAMA_MODEL`:
-
-```sh
-ollama pull qwen2.5:7b
-```
-
-Use `DEFAULT_AI_PROVIDER=ollama`. With a native backend, the default address is `http://localhost:11434`. With Compose, the default is `http://host.docker.internal:11434`. On Linux, Ollama must listen on an interface reachable from the Docker bridge or that address will refuse connections. Restrict access with the host firewall and do not expose Ollama publicly. If Ollama is only listening on loopback and you want to keep it that way, run the backend natively instead.
+OpenAI is the only inference service. The default, [`gpt-6-luna`](https://developers.openai.com/api/docs/models/gpt-6-luna), is a low-cost model for tasks such as extraction and synthesis. It runs with reasoning disabled, a 1,500-output-token cap per call, and no automatic retries by default. Focused depth limits specialist calls, and source retrieval uses the public Wikimedia API instead of paid OpenAI search tools. There is no fallback to a more expensive model. API billing is separate from a Codex or ChatGPT subscription.
 
 ### Run natively for development
 
@@ -59,7 +49,7 @@ In one terminal:
 cd backend
 cp .env.example .env
 # Set DATABASE_URL for your database (localhost when using Compose only for db),
-# then apply your provider configuration to this backend .env.
+# and set OPENAI_API_KEY in this backend .env.
 uv sync --locked --python 3.12
 uv run alembic upgrade head
 uv run uvicorn app.main:create_app --factory --reload --port 8000
@@ -74,7 +64,7 @@ npm ci
 npm run dev
 ```
 
-Start with an example brief and set depth to **Focused** for a quick first run. Watch the planner delegate in the workspace, then open the report and inspect a source. If the provider uses a small local model, focus the question on an established topic; obscure or very recent information often cannot be supported by this release's source connector.
+Start with an example brief and leave depth at **Focused** for a quick, low-cost first run. Watch the planner delegate in the workspace, then open the report and inspect a source. Obscure or very recent information often cannot be supported by this release's source connector.
 
 ## Architecture
 
@@ -85,9 +75,7 @@ flowchart LR
     API -->|SSE progress and replay| Web
     API --> Jobs[Single-process execution manager]
     Jobs --> Graph[LangGraph research workflow]
-    Graph --> Inference[Inference interface]
-    Inference --> OpenAI[OpenAI Responses API]
-    Inference --> Ollama[Ollama Generate API]
+    Graph -->|Structured JSON| OpenAI[OpenAI Responses API]
     Graph -->|Fixed-host search| Wiki[Wikimedia REST API]
     API --> Repository[SQLAlchemy repository]
     Jobs --> Repository
@@ -151,7 +139,7 @@ Event writes are serialized per run so a cursor cannot skip an uncommitted event
 - The public connector queries the **English Wikipedia search API** for excerpts with a descriptive user agent, a result cap, throttling, and `429` backoff. It does not fetch model-supplied URLs or follow redirects. Results are deduplicated by Wikimedia page ID.
 - The verifier is another model reviewing excerpts, **not** an independent fact-checking service. Wikipedia search excerpts are classified as secondary reference evidence. No confidence score is inferred, and unsupported findings are not treated as verified facts. Read the original source before acting.
 - Excerpts are untrusted text. The application renders them as plain React text, supplies them as data to the agents, checks citations against retrieved IDs, and never allows those excerpts to change network destinations. These controls reduce risk; they do not make model outputs trustworthy by default.
-- PostgreSQL stores submitted briefs, results and execution events. OpenAI receives research inputs and the excerpts needed for the selected tasks when it is the provider. Ollama keeps inference on the configured Ollama server. Both modes use public search, so avoid entering confidential research keywords or sensitive data.
+- PostgreSQL stores submitted briefs, results and execution events. OpenAI receives research inputs and the excerpts needed for selected tasks. ResearchAI also sends query keywords to public search, so avoid entering confidential or sensitive data.
 - No API secret is sent to the browser. CORS is **not** authentication. This stack has no user accounts, per-user quotas, TLS, or tenant isolation. Do not publish the ports or grant untrusted users access. Use one API worker until execution ownership and restart recovery are redesigned.
 
 ## Configuration reference
@@ -161,12 +149,10 @@ Event writes are serialized per run so a cursor cannot skip an uncommitted event
 | `DATABASE_URL` | Required SQLAlchemy URL with the `postgresql+asyncpg` scheme. Use `db` in Compose, `localhost` for a native API connecting to a local database. |
 | `CORS_ORIGINS` | JSON array of exact browser origins. Default: `["http://localhost:3000"]`. |
 | `NEXT_PUBLIC_API_URL` | API URL reachable from the browser, not a Docker service name. Set before building the frontend. |
-| `DEFAULT_AI_PROVIDER` | `ollama` or `openai`; users can override via a browser-local preference. |
-| `OPENAI_API_KEY`, `OPENAI_MODEL` | Backend-only key and model. A key is required at startup when OpenAI is the default. |
-| `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | Server-side URL and a downloaded model name. |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | Backend-only key and model. The API server requires a key at startup. Default model: `gpt-6-luna`. |
 | `RESEARCH_TIMEOUT_SECONDS` | Max duration for the graph, including retries and retrieval. Default: 300 seconds. |
-| `RESEARCH_MAX_RETRIES` | Extra attempts per retryable inference call. Default: 1, maximum: 2. |
-| `RESEARCH_OUTPUT_TOKENS` | Max output tokens per model call. Default: 2,500. Graph topology and input sizes bound the number and scope of calls. |
+| `RESEARCH_MAX_RETRIES` | Extra attempts per retryable inference call. Default: 0, maximum: 2. |
+| `RESEARCH_OUTPUT_TOKENS` | Max output tokens per model call. Default: 1,500. Graph topology and input sizes bound the number and scope of calls. |
 | `RESEARCH_USER_AGENT` | Descriptive public research client identity; include a contact URL. |
 
 The root example is for Compose. A separate backend example is used for direct Python runs, and the frontend example contains only the public URL. Keep actual `.env` files out of Git. Inspect the composed config with `docker compose config --quiet`; plain `docker compose config` may print credentials.
@@ -191,11 +177,11 @@ The root example is for Compose. A separate backend example is used for direct P
 docker compose --env-file .env.example config --quiet
 ```
 
-During development, PostgreSQL migrations, real Wikimedia retrieval, the workflow's parallel execution and refinement, SSE replay, history actions, and the responsive workspace were exercised manually. The end-to-end exercise used a temporary simulated Ollama endpoint; no simulated responses or report data are included in the application. Live inference against OpenAI or a local Ollama model, and a full Compose boot, were not verified in the development environment. Compose configuration was validated separately from container execution.
+During development, PostgreSQL migrations, real Wikimedia retrieval, the workflow's parallel execution and refinement, SSE replay, history actions, and the responsive workspace were exercised manually. Model responses were simulated for repeatable checks without using paid credits. No simulated responses or report data are included in the application.
 
 - **Browser cannot reach API:** Check `http://localhost:8000/health`, the frontend's build-time API URL, and the exact origin configured in CORS. For a browser on another device, the default loopback addresses are intentionally inaccessible.
 - **PostgreSQL unavailable:** Check the database URL host, password, and port. Run `alembic upgrade head` after configuration changes or a fresh native database.
-- **Ollama unavailable or invalid output:** Check `ollama list` and the API server's ability to reach Ollama. Use a JSON-capable model or switch provider if the selected model repeatedly fails validation.
+- **OpenAI unavailable:** Check the server-side `OPENAI_API_KEY`, project billing, API quota, and access to the configured `OPENAI_MODEL`. A key is not included with a Codex subscription.
 - **Few sources or no supported claims:** Broaden the question or try an independently verifiable industry topic. A sparse report is preferable to invented evidence.
 
 ## Limits and next steps

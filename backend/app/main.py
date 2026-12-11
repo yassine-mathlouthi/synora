@@ -11,21 +11,28 @@ from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async
 
 from app.api.research import research_router
 from app.core.config import Settings
+from app.providers.inference import OpenAIInference
 from app.repositories.research import ResearchRepository
 from app.services.execution import ExecutionManager
+from app.tools.wikimedia import WikimediaSearch
 
 
 def create_app() -> FastAPI:
     settings = Settings()
 
+    key = settings.openai_api_key.get_secret_value().strip() if settings.openai_api_key else ""
+    if not key:
+        raise RuntimeError("Set OPENAI_API_KEY in the backend environment to start ResearchAI")
+
     engine = create_async_engine(settings.database_url, pool_pre_ping=True, hide_parameters=True)
     repository = ResearchRepository(async_sessionmaker(engine, expire_on_commit=False))
     client = httpx.AsyncClient(timeout=httpx.Timeout(90, connect=5), trust_env=False)
-    key = settings.openai_api_key.get_secret_value() if settings.openai_api_key else ""
-    if settings.default_ai_provider == "openai" and not key:
-        raise RuntimeError("OPENAI_API_KEY must be set when OpenAI is the default provider")
-    openai = AsyncOpenAI(api_key=key, max_retries=0, timeout=90) if key else None
-    execution = ExecutionManager(repository, settings, client, openai)
+    openai = AsyncOpenAI(
+        api_key=key, base_url="https://api.openai.com/v1", max_retries=0, timeout=90
+    )
+    search = WikimediaSearch(client, settings.research_user_agent)
+    inference = OpenAIInference(openai, settings.openai_model, settings.research_output_tokens)
+    execution = ExecutionManager(repository, settings, search, inference)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -36,8 +43,7 @@ def create_app() -> FastAPI:
         finally:
             await execution.shutdown()
             await client.aclose()
-            if openai:
-                await openai.close()
+            await openai.close()
             await engine.dispose()
 
     app = FastAPI(title=settings.app_name, lifespan=lifespan)

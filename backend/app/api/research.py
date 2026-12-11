@@ -15,6 +15,7 @@ from app.schemas.research import (
     RunDetail,
     RunStatus,
     RunSummary,
+    SavedResearchRequest,
 )
 from app.services.execution import ExecutionManager, ExecutionUnavailable
 
@@ -66,7 +67,7 @@ def research_router(repository: ResearchRepository, execution: ExecutionManager)
     @router.post("/{run_id}/rerun", status_code=201)
     async def rerun(run_id: UUID) -> RunDetail:
         run = await require_run(run_id)
-        return await create_run(ResearchRequest.model_validate(run.request))
+        return await create_run(SavedResearchRequest.model_validate(run.request).as_brief())
 
     @router.post("/{run_id}/cancel", status_code=204)
     async def cancel(run_id: UUID) -> Response:

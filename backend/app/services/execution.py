@@ -2,12 +2,9 @@ import asyncio
 import logging
 from uuid import UUID
 
-import httpx
-from openai import AsyncOpenAI
-
 from app.core.config import Settings
 from app.models.research import ResearchRun
-from app.providers.inference import Inference, InferenceError, OllamaInference, OpenAIInference
+from app.providers.inference import Inference, InferenceError
 from app.repositories.research import ResearchRepository
 from app.schemas.research import AgentEvent, ResearchRequest
 from app.tools.wikimedia import WikimediaSearch
@@ -25,36 +22,22 @@ class ExecutionManager:
         self,
         repository: ResearchRepository,
         settings: Settings,
-        client: httpx.AsyncClient,
-        openai: AsyncOpenAI | None,
+        search: WikimediaSearch,
+        inference: Inference,
     ) -> None:
-        self.repository, self.settings, self.client, self.openai = (
-            repository,
-            settings,
-            client,
-            openai,
-        )
-        self.search = WikimediaSearch(client, settings.research_user_agent)
+        self.repository = repository
+        self.settings = settings
+        self.search = search
+        self.inference = inference
         self.tasks: dict[UUID, asyncio.Task[None]] = {}
         self.lock = asyncio.Lock()
 
     async def start(self, request: ResearchRequest) -> ResearchRun:
-        provider = request.provider or self.settings.default_ai_provider
-        inference: Inference
-        if provider == "openai":
-            if self.openai is None:
-                raise ExecutionUnavailable("Configure an OpenAI API key on the server first")
-            inference = OpenAIInference(
-                self.openai, self.settings.openai_model, self.settings.research_output_tokens
-            )
-        else:
-            inference = OllamaInference(self.client, self.settings)
         async with self.lock:
             if len(self.tasks) >= 2:
                 raise ExecutionUnavailable("Both execution slots are busy. Try again shortly.")
-            request = request.model_copy(update={"provider": provider})
             run = await self.repository.create(request)
-            self.tasks[run.id] = asyncio.create_task(self.execute(run.id, request, inference))
+            self.tasks[run.id] = asyncio.create_task(self.execute(run.id, request))
             self.tasks[run.id].add_done_callback(lambda task: self.forget(run.id, task))
             return run
 
@@ -63,7 +46,7 @@ class ExecutionManager:
         if not task.cancelled() and task.exception() is not None:
             log.error("Could not persist terminal status for run %s", run_id)
 
-    async def execute(self, run_id: UUID, request: ResearchRequest, inference: Inference) -> None:
+    async def execute(self, run_id: UUID, request: ResearchRequest) -> None:
         async def emit(event: AgentEvent) -> None:
             await self.repository.append(run_id, event)
 
@@ -71,7 +54,7 @@ class ExecutionManager:
             if not await self.repository.transition(run_id, "running"):
                 return
             report = await ResearchWorkflow(
-                request, inference, self.search, self.settings, emit
+                request, self.inference, self.search, self.settings, emit
             ).run()
             await self.repository.transition(run_id, "completed", report=report)
         except asyncio.CancelledError:

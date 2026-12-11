@@ -25,8 +25,15 @@ class ResearchRequest(BaseModel):
     objective: Short
     industry: Short | None = None
     context: Text | None = None
-    depth: Literal["focused", "standard"] = "standard"
-    provider: Literal["openai", "ollama"] | None = None
+    depth: Literal["focused", "standard"] = "focused"
+
+
+class SavedResearchRequest(ResearchRequest):
+    # Accept the provider field in older database rows, not in new API requests.
+    provider: str | None = Field(default=None, exclude=True)
+
+    def as_brief(self) -> ResearchRequest:
+        return ResearchRequest.model_validate(self.model_dump())
 
 
 class RenameRequest(BaseModel):
@@ -130,6 +137,6 @@ class RunSummary(BaseModel):
 
 
 class RunDetail(RunSummary):
-    request: ResearchRequest
+    request: SavedResearchRequest
     report: Report | None
     error: str | None

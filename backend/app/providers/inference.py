@@ -1,10 +1,9 @@
 from typing import Protocol, TypeVar
 
-import httpx
-from openai import APIConnectionError, APIStatusError, AsyncOpenAI
+from openai import APIConnectionError, APIStatusError, AsyncOpenAI, omit
 from pydantic import BaseModel, ValidationError
 
-from app.core.config import Settings
+from app.core.config import LOW_COST_OPENAI_MODEL
 from app.schemas.research import Usage
 
 Output = TypeVar("Output", bound=BaseModel)
@@ -36,6 +35,7 @@ class OpenAIInference:
                 input=f"Schema: {schema.model_json_schema()}\nData: {data}",
                 text={"format": {"type": "json_object"}},
                 max_output_tokens=self.limit,
+                reasoning={"effort": "none"} if self.model == LOW_COST_OPENAI_MODEL else omit,
                 store=False,
             )
             usage = result.usage
@@ -51,58 +51,13 @@ class OpenAIInference:
         except APIConnectionError:
             raise InferenceError("Could not connect to OpenAI", retryable=True) from None
         except APIStatusError as error:
+            if error.status_code == 401:
+                raise InferenceError("OpenAI rejected the API key. Check OPENAI_API_KEY.") from None
+            if error.code == "insufficient_quota":
+                raise InferenceError(
+                    "OpenAI API quota is exhausted. Check project billing."
+                ) from None
             raise InferenceError(
                 f"OpenAI rejected the request (HTTP {error.status_code})",
                 retryable=error.status_code == 429 or error.status_code >= 500,
             ) from None
-
-
-class OllamaReply(BaseModel):
-    response: str
-    prompt_eval_count: int | None = None
-    eval_count: int | None = None
-
-
-class OllamaInference:
-    def __init__(self, client: httpx.AsyncClient, settings: Settings) -> None:
-        self.client, self.settings = client, settings
-
-    async def generate(
-        self, instructions: str, data: str, schema: type[Output]
-    ) -> tuple[Output, Usage | None]:
-        try:
-            response = await self.client.post(
-                str(self.settings.ollama_base_url).rstrip("/") + "/api/generate",
-                json={
-                    "model": self.settings.ollama_model,
-                    "system": instructions,
-                    "prompt": data,
-                    "format": schema.model_json_schema(),
-                    "stream": False,
-                    "options": {
-                        "temperature": 0,
-                        "num_predict": self.settings.research_output_tokens,
-                        "num_ctx": 12288,
-                    },
-                },
-            )
-            response.raise_for_status()
-            result = OllamaReply.model_validate_json(response.content)
-            usage = None
-            if result.prompt_eval_count is not None and result.eval_count is not None:
-                usage = Usage(
-                    input_tokens=result.prompt_eval_count, output_tokens=result.eval_count
-                )
-            return schema.model_validate_json(result.response), usage
-        except ValidationError:
-            raise InferenceError(
-                "Model returned an invalid structured response", retryable=True
-            ) from None
-        except httpx.HTTPStatusError as error:
-            status = error.response.status_code
-            raise InferenceError(
-                f"Ollama rejected the request (HTTP {status})",
-                retryable=status >= 500 or status == 429,
-            ) from None
-        except httpx.RequestError:
-            raise InferenceError("Could not connect to Ollama", retryable=True) from None

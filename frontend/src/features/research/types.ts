@@ -1,4 +1,3 @@
-export type Provider = 'openai' | 'ollama';
 export type RunStatus =
   | 'queued'
   | 'running'
@@ -23,7 +22,6 @@ export interface ResearchRequest {
   depth: 'focused' | 'standard';
   industry?: string | null;
   context?: string | null;
-  provider?: Provider | null;
 }
 
 export interface RunSummary {

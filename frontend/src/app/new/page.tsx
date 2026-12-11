@@ -12,7 +12,6 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { researchApi } from '@/features/research/api';
-import { preferredProvider } from '@/features/research/preferences';
 import type { ResearchRequest } from '@/features/research/types';
 
 const examples = [
@@ -65,8 +64,7 @@ export default function NewResearch() {
       objective: value('objective'),
       industry: value('industry') || null,
       context: value('context') || null,
-      depth: value('depth') === 'focused' ? 'focused' : 'standard',
-      provider: preferredProvider() || null,
+      depth: value('depth') === 'standard' ? 'standard' : 'focused',
     };
     create.mutate(request);
   }
@@ -148,12 +146,12 @@ export default function NewResearch() {
                 id="depth"
                 name="depth"
                 className="field"
-                defaultValue="standard"
+                defaultValue="focused"
               >
+                <option value="focused">Focused · up to two specialists</option>
                 <option value="standard">
                   Standard · up to four specialists
                 </option>
-                <option value="focused">Focused · up to two specialists</option>
               </select>
             </div>
             <details className="rounded-lg border border-line px-3 py-2.5">
