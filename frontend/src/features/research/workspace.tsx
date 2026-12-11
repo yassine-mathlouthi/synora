@@ -10,6 +10,7 @@ import { cn, formatDate } from '@/lib/utils';
 import { isActive, researchApi } from './api';
 import { ResearchDashboard } from './dashboard';
 import { LoadingRows, Status } from './project-list';
+import { FinancialScenario } from './scenario';
 import type { RunDetail } from './types';
 import { useAgentEvents } from './use-agent-events';
 import { Workflow } from './workflow';
@@ -194,7 +195,18 @@ function LoadedWorkspace({ run }: { run: RunDetail }) {
           connection={connection}
         />
       ) : run.report ? (
-        <ResearchDashboard report={run.report} />
+        <ResearchDashboard
+          report={run.report}
+          financialScenario={
+            (run.report.findings.some(
+              (finding) => finding.agent === 'financial',
+            ) ||
+              entries.some(
+                ({ event }) =>
+                  event.agent === 'financial' && event.status !== 'skipped',
+              )) && <FinancialScenario />
+          }
+        />
       ) : (
         <div className="card space-y-2 p-5">
           <h2 className="section-title">Research brief</h2>
