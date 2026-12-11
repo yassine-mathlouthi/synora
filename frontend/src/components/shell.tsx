@@ -27,19 +27,19 @@ export function Shell({ children }: { children: ReactNode }) {
     (pathname === '/new' ? 'New research' : 'Research workspace');
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[214px_minmax(0,1fr)]">
-      <aside className="flex flex-col gap-5 border-b border-line bg-panel px-4 py-4 md:sticky md:top-0 md:h-dvh md:gap-8 md:border-r md:border-b-0 md:py-6">
+      <aside className="workspace-nav flex flex-col gap-5 border-b border-nav-line bg-nav px-4 py-4 text-nav-ink md:sticky md:top-0 md:h-dvh md:gap-8 md:border-r md:border-b-0 md:py-6">
         <div className="flex items-center justify-between gap-3 md:block">
           <Link
             href="/"
             className="flex items-center gap-2.5 rounded-md md:px-2"
             aria-label="ResearchAI overview"
           >
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent text-on-accent">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-action text-action-ink">
               <Crosshair size={20} />
             </span>
             <span className="text-base font-bold tracking-tight">
-              Research<span className="text-accent">AI</span>
-              <small className="block text-[10px] font-medium tracking-wide text-muted">
+              Research<span className="text-action">AI</span>
+              <small className="block text-[10px] font-medium tracking-wide text-nav-muted">
                 INTELLIGENCE STUDIO
               </small>
             </span>
@@ -59,7 +59,9 @@ export function Shell({ children }: { children: ReactNode }) {
             <Plus /> New research
           </Link>
           <nav aria-label="Workspace" className="flex flex-wrap gap-1 md:grid">
-            <p className="eyebrow mb-2 hidden px-3 md:block">Workspace</p>
+            <p className="eyebrow mb-2 hidden px-3 text-nav-muted md:block">
+              Workspace
+            </p>
             {navigation.map(({ href, title, icon: Icon }) => {
               const active =
                 pathname === href ||
@@ -72,8 +74,8 @@ export function Shell({ children }: { children: ReactNode }) {
                   className={cn(
                     'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium',
                     active
-                      ? 'bg-tint text-accent'
-                      : 'text-muted hover:bg-soft hover:text-ink',
+                      ? 'bg-nav-active text-action'
+                      : 'text-nav-muted hover:bg-nav-active hover:text-nav-ink',
                   )}
                 >
                   <Icon size={16} />
@@ -83,9 +85,9 @@ export function Shell({ children }: { children: ReactNode }) {
             })}
           </nav>
         </div>
-        <div className="mt-auto hidden border-t border-line px-2 pt-4 text-xs md:block">
+        <div className="mt-auto hidden border-t border-nav-line px-2 pt-4 text-xs md:block">
           <a
-            className="flex items-center justify-between text-muted hover:text-ink"
+            className="flex items-center justify-between text-nav-muted hover:text-nav-ink"
             href="https://github.com/yassine-mathlouthi/synora"
             target="_blank"
             rel="noreferrer"

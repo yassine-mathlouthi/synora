@@ -62,7 +62,12 @@ function AgentCard({ data, selected }: NodeProps<AgentNode>) {
     >
       <Handle type="target" position={Position.Left} isConnectable={false} />
       <div className="flex items-center gap-2.5">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-soft">
+        <span
+          className={cn(
+            'grid size-8 shrink-0 place-items-center rounded-lg',
+            data.status === 'running' ? 'bg-tint' : 'bg-soft',
+          )}
+        >
           <Icon size={17} />
         </span>
         <div>
@@ -311,7 +316,7 @@ export function Workflow({
       >
         <div
           className={cn(
-            'h-[420px] bg-surface sm:h-[485px]',
+            'workflow-canvas h-[420px] bg-surface sm:h-[485px]',
             expanded && 'sm:h-full',
           )}
         >

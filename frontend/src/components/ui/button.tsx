@@ -7,7 +7,7 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-accent text-on-accent hover:bg-accent-hover',
+        default: 'bg-action text-action-ink hover:bg-action-hover',
         outline: 'border border-line bg-panel hover:bg-soft',
         ghost: 'text-muted hover:bg-soft hover:text-ink',
       },

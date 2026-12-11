@@ -14,7 +14,7 @@ ResearchAI is designed for **local, single-user evaluation**. It is not a substi
 | Financial scenarios | For investigations that include the Financial agent, enter your own assumptions and see a 12-month cash projection, chart, table, and break-even. Calculations run in the browser without a model call. |
 | Research history | Search, filter, reopen, rename, cancel, rerun as a new project, or delete completed/failed/cancelled investigations. |
 | OpenAI usage | The Overview estimates API spend in USD from actual token usage logged by this installation. It is not your OpenAI credit balance. |
-| Settings | Light, dark, or system appearance. The OpenAI model and key are set on the server. |
+| Settings | Navy, orange and white workspace with light, dark, and system modes. The OpenAI model and key are set on the server. |
 
 ## Quick start with Docker Compose
 

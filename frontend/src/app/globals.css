@@ -2,32 +2,37 @@
 
 :root {
   color-scheme: light;
-  --surface: #f5f7f7;
+  --surface: #f3f5f9;
   --panel: #ffffff;
-  --line: #dde5e3;
-  --ink: #172a28;
-  --muted: #526762;
-  --soft: #eff3f2;
-  --tint: #e4f4ed;
-  --accent: #09684f;
-  --accent-hover: #07533f;
-  --on-accent: #ffffff;
-  --danger: #a33232;
+  --line: #dce3eb;
+  --ink: #15243a;
+  --muted: #4d5e74;
+  --soft: #edf1f7;
+  --tint: #fff0df;
+  --accent: #a53e08;
+  --danger: #a92937;
+  --nav: #141e2f;
+  --nav-ink: #f8faff;
+  --nav-muted: #b7c5d8;
+  --nav-line: #394a62;
+  --nav-active: #25364e;
+  --action: #ffae45;
+  --action-hover: #ffc36e;
+  --action-ink: #2d1a0b;
 }
 
 .dark {
   color-scheme: dark;
-  --surface: #101b1a;
-  --panel: #172423;
-  --line: #304140;
-  --ink: #edf7f4;
-  --muted: #a4bab4;
-  --soft: #21312e;
-  --tint: #1d3a31;
-  --accent: #79dfb6;
-  --accent-hover: #a1eccd;
-  --on-accent: #102b20;
-  --danger: #ffaaaa;
+  --surface: #101927;
+  --panel: #19273b;
+  --line: #354762;
+  --ink: #eff4ff;
+  --muted: #bac7d9;
+  --soft: #24354c;
+  --tint: #402d23;
+  --accent: #ffb36a;
+  --danger: #ffadb4;
+  --nav: #101827;
 }
 
 @theme inline {
@@ -39,9 +44,15 @@
   --color-soft: var(--soft);
   --color-tint: var(--tint);
   --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-on-accent: var(--on-accent);
   --color-danger: var(--danger);
+  --color-nav: var(--nav);
+  --color-nav-ink: var(--nav-ink);
+  --color-nav-muted: var(--nav-muted);
+  --color-nav-line: var(--nav-line);
+  --color-nav-active: var(--nav-active);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-action-ink: var(--action-ink);
   --font-sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
 }
 
@@ -54,7 +65,7 @@ body {
 }
 @layer components {
   .card {
-    @apply rounded-xl border border-line bg-panel shadow-[0_2px_5px_#122a2210];
+    @apply rounded-xl border border-line bg-panel shadow-[0_2px_5px_#14213812];
   }
   .eyebrow {
     @apply text-[10px] font-bold tracking-[.14em] text-muted uppercase;
@@ -71,6 +82,23 @@ body {
   .field-label {
     @apply mb-1.5 block text-sm font-semibold;
   }
+}
+.workspace-nav a:focus-visible {
+  outline-color: var(--action);
+}
+.workflow-canvas .react-flow {
+  --xy-controls-button-background-color: var(--panel);
+  --xy-controls-button-background-color-hover: var(--soft);
+  --xy-controls-button-color: var(--ink);
+  --xy-controls-button-border-color: var(--line);
+  --xy-handle-background-color: var(--muted);
+  --xy-handle-border-color: var(--panel);
+  --xy-minimap-background-color: var(--panel);
+  --xy-minimap-mask-background-color: color-mix(
+    in srgb,
+    var(--surface) 70%,
+    transparent
+  );
 }
 @media (prefers-reduced-motion: reduce) {
   *,
