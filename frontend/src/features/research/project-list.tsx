@@ -1,6 +1,8 @@
 import { ArrowUpRight, FileSearch, Radio, RotateCw } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { researchApi, isActive } from './api';
+import { useAgentEvents } from './use-agent-events';
+import { agents } from './agents';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { cn, formatDate } from '@/lib/utils';
@@ -106,6 +108,15 @@ export function LoadingRows() {
   );
 }
 
+function ActivePreview({ id }: { id: string }) {
+  const { entries, connection } = useAgentEvents(id);
+  const event = entries.at(-1)?.event;
+  if (connection === 'reconnecting') return 'Reconnecting…';
+  return event
+    ? `${agents[event.agent].label}: ${event.activity}`
+    : 'Initializing…';
+}
+
 function Preview({ project }: { project: RunSummary }) {
   const { data } = useQuery({
     queryKey: ['run', project.id],
@@ -119,9 +130,13 @@ function Preview({ project }: { project: RunSummary }) {
         {data.request.industry || data.request.market} · {data.request.depth}
       </span>{' '}
       —{' '}
-      {data.report?.strategy.recommendation ??
+      {isActive(data.status) ? (
+        <ActivePreview id={project.id} />
+      ) : (
+        (data.report?.strategy.recommendation ??
         data.error ??
-        data.request.objective}
+        data.request.objective)
+      )}
     </span>
   );
 }
