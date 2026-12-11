@@ -8,6 +8,7 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn, formatDate } from '@/lib/utils';
 import { isActive, researchApi } from './api';
+import { ResearchDashboard } from './dashboard';
 import { LoadingRows, Status } from './project-list';
 import type { RunDetail } from './types';
 import { useAgentEvents } from './use-agent-events';
@@ -192,21 +193,17 @@ function LoadedWorkspace({ run }: { run: RunDetail }) {
           runStatus={run.status}
           connection={connection}
         />
+      ) : run.report ? (
+        <ResearchDashboard report={run.report} />
       ) : (
         <div className="card space-y-2 p-5">
-          <h2 className="section-title">
-            {run.report ? 'Recommendation' : 'Research brief'}
-          </h2>
-          <p className="text-sm leading-6 text-muted">
-            {run.report?.strategy.recommendation ?? run.request.question}
+          <h2 className="section-title">Research brief</h2>
+          <p className="text-sm leading-6 text-muted">{run.request.question}</p>
+          <p className="text-sm text-muted">
+            {isActive(run.status)
+              ? 'The report will appear when the investigation finishes.'
+              : 'No report was generated for this run.'}
           </p>
-          {!run.report && (
-            <p className="text-sm text-muted">
-              {isActive(run.status)
-                ? 'The report will appear when the investigation finishes.'
-                : 'No report was generated for this run.'}
-            </p>
-          )}
         </div>
       )}
     </div>
