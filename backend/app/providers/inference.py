@@ -1,3 +1,4 @@
+import json
 from collections.abc import Awaitable, Callable
 from typing import Protocol, TypeVar
 
@@ -49,7 +50,8 @@ class OpenAIInference:
             result = await self.client.responses.create(
                 model=self.model,
                 instructions=instructions + "\nReturn JSON matching the supplied schema.",
-                input=f"Schema: {schema.model_json_schema()}\nData: {data}",
+                # JSON mode requires the word "JSON" in input, not only in instructions.
+                input=f"JSON schema: {json.dumps(schema.model_json_schema())}\nData: {data}",
                 text={"format": {"type": "json_object"}},
                 max_output_tokens=self.limit,
                 reasoning={"effort": "none"} if self.model == LOW_COST_OPENAI_MODEL else omit,
@@ -76,6 +78,10 @@ class OpenAIInference:
         except APIConnectionError:
             raise InferenceError("Could not connect to OpenAI", retryable=True) from None
         except APIStatusError as error:
+            if error.status_code == 400 and error.param:
+                raise InferenceError(
+                    f"OpenAI rejected the '{error.param}' parameter (HTTP 400)."
+                ) from None
             if error.status_code == 401:
                 raise InferenceError("OpenAI rejected the API key. Check OPENAI_API_KEY.") from None
             if error.code == "insufficient_quota":

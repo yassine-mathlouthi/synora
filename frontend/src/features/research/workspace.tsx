@@ -196,9 +196,7 @@ function LoadedWorkspace({ run }: { run: RunDetail }) {
           </strong>
           {run.error && (
             <p className="text-muted">
-              {/ollama/i.test(run.error)
-                ? 'This run used Ollama. Check the current provider in settings, then rerun the saved brief.'
-                : 'Review the execution timeline before retrying this brief.'}{' '}
+              Review the execution timeline before retrying this brief.{' '}
               <Link href="/settings" className="text-accent underline">
                 System status
               </Link>
