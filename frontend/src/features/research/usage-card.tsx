@@ -23,7 +23,7 @@ async function getEuroRate() {
   return rate;
 }
 
-export function UsageCard() {
+export function useWorkspaceUsage() {
   const usage = useQuery({
     queryKey: ['openai-usage'],
     queryFn: researchApi.usage,
@@ -42,6 +42,17 @@ export function UsageCard() {
   // ECB fallback, 11 Dec 2026: €1 = $1.0820.
   const euroCost = cost == null ? null : cost * (rate.data ?? 1 / 1.082);
   const unpriced = data ? data.requests - data.priced_requests : 0;
+  return {
+    usage,
+    unpriced,
+    spend: euroCost == null ? '—' : euros.format(euroCost),
+    fallback: !!cost && rate.isError && !rate.data,
+  };
+}
+
+export function UsageCard() {
+  const { usage, spend, fallback, unpriced } = useWorkspaceUsage();
+  const data = usage.data;
   return (
     <section className="card p-4" aria-label="OpenAI API usage">
       <div className="flex items-start justify-between gap-3">
@@ -50,7 +61,7 @@ export function UsageCard() {
             Estimated OpenAI spend
           </h2>
           <p className="mt-1.5 text-xl font-semibold tabular-nums">
-            {euroCost == null ? '—' : euros.format(euroCost)}
+            {spend}
           </p>
         </div>
         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-tint text-accent">
@@ -66,7 +77,7 @@ export function UsageCard() {
               ? 'No usage recorded yet.'
               : 'Loading usage…'}
       </p>
-      {!!cost && rate.isError && !rate.data && (
+      {fallback && (
         <p className="text-xs leading-5 text-muted">
           Using the ECB rate from 11 Dec 2026.
         </p>

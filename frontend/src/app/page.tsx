@@ -6,6 +6,7 @@ import {
   CheckCheck,
   Layers,
   Coins,
+  Wallet,
   History,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -20,6 +21,7 @@ import { useEffect } from 'react';
 import { Reveal } from '@/components/transition';
 import { isActive, researchApi } from '@/features/research/api';
 import { Composer } from '@/features/research/composer';
+import { useWorkspaceUsage } from '@/features/research/usage-card';
 import {
   LoadingRows,
   ProjectList,
@@ -44,11 +46,7 @@ export default function Overview() {
     queryFn: () => researchApi.list(),
     refetchInterval: 10000,
   });
-  const usage = useQuery({
-    queryKey: ['openai-usage'],
-    queryFn: researchApi.usage,
-    refetchInterval: 30000,
-  });
+  const { usage, spend, fallback, unpriced } = useWorkspaceUsage();
   const data = runs.data;
   const stats = [
     {
@@ -75,19 +73,25 @@ export default function Overview() {
       icon: Coins,
       color: 'var(--warning)',
     },
+    {
+      title: 'Estimated API cost',
+      value: spend,
+      icon: Wallet,
+      color: 'var(--success)',
+    },
   ];
   return (
     <>
       <Composer />
       <section
-        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+        className="grid grid-cols-2 gap-3 lg:grid-cols-5"
         aria-label="Workspace metrics"
       >
         {stats.map(({ title, value, icon: Icon, color }, i) => (
           <Reveal key={title} delay={i * 0.05}>
             <div
               style={{ '--tone': color } as React.CSSProperties}
-              className="metric card flex h-full flex-wrap items-center gap-3 p-4"
+              className="metric card flex h-full flex-wrap items-center gap-3 p-3"
             >
               <span
                 className="grid size-10 place-items-center rounded-xl"
@@ -101,13 +105,19 @@ export default function Overview() {
               <div>
                 <h2 className="text-xs font-medium text-muted">{title}</h2>
                 <p className="mt-1 text-2xl leading-7 font-semibold tracking-tight tabular-nums">
-                  {value == null ? '—' : <Counter value={value} />}
+                  {typeof value === 'number' ? <Counter value={value} /> : value ?? '—'}
                 </p>
               </div>
             </div>
           </Reveal>
         ))}
       </section>
+      {(fallback || unpriced > 0) && (
+        <p className="mt-2 text-xs text-muted">
+          {unpriced > 0 && `Calls without pricing: ${unpriced}. `}
+          {fallback && 'Using the ECB rate from 11 Dec 2026.'}
+        </p>
+      )}
       {data?.length === 30 && (
         <p className="mt-2 text-xs text-muted">
           Session counts cover the latest 30 investigations. Tokens cover the
