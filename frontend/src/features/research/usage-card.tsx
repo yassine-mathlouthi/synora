@@ -4,12 +4,24 @@ import { useQuery } from '@tanstack/react-query';
 import { Wallet } from 'lucide-react';
 import { researchApi } from './api';
 
-const dollars = new Intl.NumberFormat('en-US', {
+const euros = new Intl.NumberFormat('en-IE', {
   style: 'currency',
-  currency: 'USD',
+  currency: 'EUR',
   minimumFractionDigits: 4,
   maximumFractionDigits: 6,
 });
+
+async function getEuroRate() {
+  const response = await fetch(
+    'https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR',
+    { signal: AbortSignal.timeout(5000) },
+  );
+  if (!response.ok) throw new Error('Exchange rate unavailable');
+  const rate = (await response.json()).rates?.EUR;
+  if (typeof rate !== 'number' || !Number.isFinite(rate) || rate <= 0)
+    throw new Error('Invalid exchange rate');
+  return rate;
+}
 
 export function UsageCard() {
   const usage = useQuery({
@@ -19,6 +31,16 @@ export function UsageCard() {
   });
   const data = usage.data;
   const cost = data?.requests === 0 ? 0 : data?.estimated_cost_usd;
+  const rate = useQuery({
+    queryKey: ['usd-to-eur'],
+    queryFn: getEuroRate,
+    enabled: !!cost,
+    staleTime: 3_600_000,
+    refetchInterval: 3_600_000,
+    retry: 1,
+  });
+  // ECB fallback, 11 Dec 2026: €1 = $1.0820.
+  const euroCost = cost == null ? null : cost * (rate.data ?? 1 / 1.082);
   const unpriced = data ? data.requests - data.priced_requests : 0;
   return (
     <section className="card p-4" aria-label="OpenAI API usage">
@@ -28,7 +50,7 @@ export function UsageCard() {
             Estimated OpenAI spend
           </h2>
           <p className="mt-1.5 text-xl font-semibold tabular-nums">
-            {cost == null ? '—' : dollars.format(cost)}
+            {euroCost == null ? '—' : euros.format(euroCost)}
           </p>
         </div>
         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-tint text-accent">
@@ -44,6 +66,11 @@ export function UsageCard() {
               ? 'No usage recorded yet.'
               : 'Loading usage…'}
       </p>
+      {!!cost && rate.isError && !rate.data && (
+        <p className="text-xs leading-5 text-muted">
+          Using the ECB rate from 11 Dec 2026.
+        </p>
+      )}
       {unpriced > 0 && (
         <p className="text-xs leading-5 text-muted">
           Pricing unavailable for {unpriced.toLocaleString()}{' '}
