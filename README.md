@@ -6,6 +6,20 @@ Synora is an open-source business research workspace. Submit a question about a 
 
 Synora is designed for **local, single-user evaluation**. It is not a substitute for due diligence, legal advice, or primary market research.
 
+## Screenshots
+
+**Overview** — Start an investigation and track recent runs, token usage, and estimated API spend in euros.
+
+![Synora dashboard with a research prompt, workspace metrics, and recent activity](docs/screenshots/overview.png)
+
+**Research report** — In this example, the agents found too little evidence to recommend launching a shared cargo bike service in mid-sized French cities. The report shows which claims have support and what still needs investigation.
+
+![Cargo bike market report showing the recommendation, three supported claims, two supporting sources, and 22 research gaps](docs/screenshots/report.png)
+
+**Agent workflow** — Follow the same investigation from planning through four parallel research tasks, verification, and the final recommendation.
+
+![Workflow graph showing all seven agents completed, with source counts and execution times](docs/screenshots/workflow.png)
+
 ## What you can do
 
 | Area | What is available |
@@ -15,8 +29,8 @@ Synora is designed for **local, single-user evaluation**. It is not a substitute
 | Evidence dashboard | Executive recommendation, suggested next steps, specialist findings, evidence coverage, unresolved gaps, and an excerpt drawer with links to the originals. |
 | Financial scenarios | For investigations that include the Financial agent, enter your own assumptions and see a 12-month cash projection, chart, table, and break-even. Calculations run in the browser without a model call. |
 | Research history | Search, filter, reopen, rename, cancel, rerun as a new project, or delete completed/failed/cancelled investigations. |
-| OpenAI usage | The Overview estimates API spend in USD from actual token usage logged by this installation. It is not your OpenAI credit balance. |
-| Settings | Navy, orange and white workspace with light, dark, and system modes. The OpenAI model and key are set on the server. |
+| OpenAI usage | Overview and Settings show estimated spend in euros based on this workspace's token usage. This is separate from your OpenAI credit balance. |
+| Settings | Choose light, dark, or system mode. The OpenAI model and key are set on the server. |
 
 ## Quick start with Docker Compose
 
